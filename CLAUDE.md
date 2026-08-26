@@ -277,7 +277,17 @@ getNextQuincena(hoy):  día ≤ 12 → 12 de este mes
 
 El id de quincena (`YYYY-M-D`) es la llave de todo el estado en `localStorage`.
 
-**Prorrateo de suscripciones (`getAllocacion`).** Los pagos con `dia_cobro` (suscripciones y
+**Prorrateo de suscripciones (`getAllocacion`, en `lib/quincenas.ts`).** La fecha del próximo
+cobro se calcula **desde la quincena, no desde hoy**: lo que una quincena debe apartar no
+puede depender del día en que abras la app. Calcularlo desde hoy hacía que al mirar la
+quincena siguiente se omitieran los cobros que aún no habían pasado (305 de 365 días del
+año el total salía corto, hasta $18.86). Los días de cobro 29/30/31 se recortan al último
+día del mes, igual que en el cronograma de deudas.
+
+Consecuencia del modelo: **toda quincena aporta la mitad de cada suscripción** — 24
+quincenas × ½ = los 12 cobros del año, exactos.
+
+**Detalle original.** Los pagos con `dia_cobro` (suscripciones y
 cargos bancarios) no se pagan de una: se **aparta la mitad en cada una de las dos quincenas
 anteriores** a la fecha de cobro. La función construye las quincenas candidatas alrededor del
 próximo cobro, toma las dos últimas anteriores a esa fecha, y si la quincena actual es una de

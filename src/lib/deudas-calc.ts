@@ -201,7 +201,7 @@ export function cuotasDeudasQuincena(
     if (d.saldo <= 0) continue
 
     const alloc = d.dia_pago
-      ? getAllocacion(d.dia_pago, d.pago_mensual, quincenaDate, hoy)
+      ? getAllocacion(d.dia_pago, d.pago_mensual, quincenaDate)
       : { amount: d.pago_mensual / 2 }
     if (!alloc) continue
 

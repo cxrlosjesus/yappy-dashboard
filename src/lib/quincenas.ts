@@ -12,21 +12,35 @@ export function getNextQuincena(from: Date): Date {
   return new Date(y, m + 1, 12)
 }
 
-export function getNextDueDate(dia_cobro: number, hoy: Date = new Date()): Date {
-  const thisMonth = new Date(hoy.getFullYear(), hoy.getMonth(), dia_cobro)
-  if (thisMonth > hoy) return thisMonth
-  return new Date(hoy.getFullYear(), hoy.getMonth() + 1, dia_cobro)
+function diasDelMes(y: number, m: number): number {
+  return new Date(y, m + 1, 0).getDate()
+}
+
+// Día de cobro dentro de un mes concreto, recortado al último día si el mes es
+// más corto: un cobro el 31 cae el 28 en febrero, no el 3 de marzo.
+function cobroEnMes(y: number, m: number, dia_cobro: number): Date {
+  return new Date(y, m, Math.min(dia_cobro, diasDelMes(y, m)))
+}
+
+export function getNextDueDate(dia_cobro: number, desde: Date = new Date()): Date {
+  const thisMonth = cobroEnMes(desde.getFullYear(), desde.getMonth(), dia_cobro)
+  if (thisMonth > desde) return thisMonth
+  return cobroEnMes(desde.getFullYear(), desde.getMonth() + 1, dia_cobro)
 }
 
 // Aparta la mitad del monto en cada una de las dos quincenas anteriores al
 // cobro. Devuelve null si la quincena consultada no es ninguna de esas dos.
+//
+// El cobro se busca a partir de `quincenaDate`, NO de la fecha de hoy: lo que
+// una quincena debe apartar depende solo de la quincena, no del día en que
+// abras la app. Calcularlo desde hoy hacía que al mirar la quincena siguiente
+// se omitieran los cobros que aún no habían pasado.
 export function getAllocacion(
   dia_cobro: number,
   monto: number,
   quincenaDate: Date,
-  hoy: Date = new Date(),
 ): { amount: number; dueDate: Date } | null {
-  const nextDue = getNextDueDate(dia_cobro, hoy)
+  const nextDue = getNextDueDate(dia_cobro, quincenaDate)
   const nextDueTime = nextDue.getTime()
   const y = nextDue.getFullYear()
   const m = nextDue.getMonth()
