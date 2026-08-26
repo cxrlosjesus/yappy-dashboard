@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server'
 
+// Herramienta de desarrollo: nunca debe prerenderizarse en el build.
+export const dynamic = 'force-dynamic'
+
 async function getAccessToken(): Promise<string> {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',

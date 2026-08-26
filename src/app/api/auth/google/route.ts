@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server'
 
+// Herramienta de desarrollo: nunca debe prerenderizarse en el build.
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   const params = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID!,
