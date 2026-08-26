@@ -1,4 +1,7 @@
-export type PagoFijoCategoria = 'transferencia' | 'ahorro' | 'suscripcion' | 'cargo_bancario' | 'variable'
+// 'deuda' no se crea desde el editor de pagos fijos: se sintetiza a partir de
+// la lista de deudas (localStorage `deudas_lista`) para que aparezca en el
+// checklist quincenal.
+export type PagoFijoCategoria = 'transferencia' | 'ahorro' | 'suscripcion' | 'cargo_bancario' | 'variable' | 'deuda'
 
 export interface PagoFijo {
   id: string

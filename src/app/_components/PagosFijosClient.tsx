@@ -3,6 +3,9 @@
 import Link from 'next/link'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import type { PagoFijo, PagoFijoCategoria } from '@/types/pagos-fijos'
+import type { Deuda } from '@/types/deudas'
+import { cuotasDeudasQuincena } from '@/lib/deudas-calc'
+import { getNextQuincena, getAllocacion } from '@/lib/quincenas'
 import { INGRESO_QUINCENAL } from '@/lib/pagos-fijos-data'
 import type { Factura } from '@/lib/facturas-queries'
 import ChatPagos from './ChatPagos'
@@ -11,49 +14,10 @@ import ResumenDeudas from './ResumenDeudas'
 
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 const STORAGE_LISTA = 'pagos_fijos_lista'
+const STORAGE_DEUDAS = 'deudas_lista'
 
 function fmt(n: number) {
   return '$' + n.toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-// ── Lógica de quincenas ────────────────────────────────────────────────────────
-
-function getNextQuincena(from: Date): Date {
-  const day = from.getDate()
-  const m = from.getMonth()
-  const y = from.getFullYear()
-  if (day <= 12) return new Date(y, m, 12)
-  if (day <= 26) return new Date(y, m, 26)
-  return new Date(y, m + 1, 12)
-}
-
-function getNextDueDate(dia_cobro: number): Date {
-  const hoy = new Date()
-  const thisMonth = new Date(hoy.getFullYear(), hoy.getMonth(), dia_cobro)
-  if (thisMonth > hoy) return thisMonth
-  return new Date(hoy.getFullYear(), hoy.getMonth() + 1, dia_cobro)
-}
-
-function getAllocacion(dia_cobro: number, monto: number, quincenaDate: Date): { amount: number; dueDate: Date } | null {
-  const nextDue = getNextDueDate(dia_cobro)
-  const nextDueTime = nextDue.getTime()
-  const y = nextDue.getFullYear()
-  const m = nextDue.getMonth()
-  const candidatas = [
-    new Date(y, m - 2, 26),
-    new Date(y, m - 1, 12),
-    new Date(y, m - 1, 26),
-    new Date(y, m, 12),
-    new Date(y, m, 26),
-  ].filter(q => q.getTime() < nextDueTime)
-  const Q2 = candidatas[candidatas.length - 1]
-  const Q1 = candidatas[candidatas.length - 2]
-  if (!Q1 || !Q2) return null
-  const qTime = quincenaDate.getTime()
-  if (qTime === Q1.getTime() || qTime === Q2.getTime()) {
-    return { amount: monto / 2, dueDate: nextDue }
-  }
-  return null
 }
 
 // ── Tipos internos ─────────────────────────────────────────────────────────────
@@ -67,6 +31,14 @@ interface ChecklistItem {
   nota?: string
   meta?: number
   acumulado?: number
+}
+
+// Envoltorio: la lib devuelve las cuotas, aquí solo se les pone la categoría.
+function buildItemsDeudas(deudas: Deuda[], quincenaDate: Date): ChecklistItem[] {
+  return cuotasDeudasQuincena(deudas, quincenaDate).map(c => ({
+    id: c.id, nombre: c.nombre, monto: c.monto, emoji: c.emoji,
+    categoria: 'deuda' as const, nota: c.nota,
+  }))
 }
 
 function buildItems(pagos: PagoFijo[], quincenaDate: Date, facturas: Factura[]): ChecklistItem[] {
@@ -111,13 +83,17 @@ function buildItems(pagos: PagoFijo[], quincenaDate: Date, facturas: Factura[]):
 
 const CATEGORIA_CONFIG: Record<PagoFijoCategoria, { label: string; color: string }> = {
   transferencia:  { label: 'Transferencias',   color: '#0057FF' },
+  deuda:          { label: 'Deudas',           color: '#E53935' },
   ahorro:         { label: 'Ahorro',           color: '#1D9E75' },
   variable:       { label: 'Gastos variables', color: '#BA7517' },
   suscripcion:    { label: 'Suscripciones',    color: '#7B5EA7' },
   cargo_bancario: { label: 'Cargos bancarios', color: '#378ADD' },
 }
 
-const ORDEN: PagoFijoCategoria[] = ['transferencia', 'ahorro', 'variable', 'suscripcion', 'cargo_bancario']
+const ORDEN: PagoFijoCategoria[] = ['transferencia', 'deuda', 'ahorro', 'variable', 'suscripcion', 'cargo_bancario']
+
+// Las deudas se administran en /deudas, no desde el editor de pagos fijos.
+const ORDEN_EDITABLE: PagoFijoCategoria[] = ORDEN.filter(c => c !== 'deuda')
 
 const EMOJIS_SUGERIDOS = ['🏠','🎓','🛡️','📱','💰','🎯','🛒','⛽','🍽️','🤖','📺','🎮','☁️','🏰','🏦','💳','🚗','💊','🐾','📦','✈️','🎵','📚','🏋️']
 
@@ -239,7 +215,7 @@ function ModalNuevoPago({ onGuardar, onCerrar, pagoEditar }: {
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 11, color: '#888', marginBottom: 6, fontWeight: 600 }}>CATEGORÍA</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-            {ORDEN.map(cat => (
+            {ORDEN_EDITABLE.map(cat => (
               <button
                 key={cat}
                 onClick={() => setForm(f => ({ ...f, categoria: cat }))}
@@ -603,6 +579,9 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
   const [pagos, setPagos] = useState<PagoFijo[]>(pagosIniciales)
   const [listaLoaded, setListaLoaded] = useState(false)
 
+  // Deudas: se administran en /deudas, aquí solo se leen para el checklist
+  const [deudas, setDeudas] = useState<Deuda[]>([])
+
   // Modo edición
   const [editando, setEditando] = useState(false)
   const [mostrarForm, setMostrarForm] = useState(false)
@@ -659,7 +638,27 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
     setLoaded(true)
   }, [storageKey, quincenaId])
 
-  // Persistir lista cuando cambia
+  // Cargar deudas. Se releen si otra pestaña las modifica, para que agregar una
+  // deuda en /deudas se refleje aquí sin recargar a mano.
+  useEffect(() => {
+    function cargarDeudas() {
+      try {
+        const saved = localStorage.getItem(STORAGE_DEUDAS)
+        const lista: Deuda[] = saved ? JSON.parse(saved) : []
+        setDeudas(lista.map(d => ({ ...d, abonos: d.abonos ?? [] })))
+      } catch {}
+    }
+    cargarDeudas()
+
+    function onStorage(e: StorageEvent) {
+      if (e.key === STORAGE_DEUDAS) cargarDeudas()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  // Persistir lista cuando cambia. Ojo: solo `pagos`, nunca las deudas —
+  // si entraran aquí quedarían duplicadas en la lista editable.
   useEffect(() => {
     if (!listaLoaded) return
     localStorage.setItem(STORAGE_LISTA, JSON.stringify(pagos))
@@ -713,7 +712,23 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
     setMostrarForm(true)
   }
 
-  const items = useMemo(() => buildItems(pagos, quincenaDate, facturas), [pagos, quincenaDate, facturas])
+  const items = useMemo(() => [
+    ...buildItems(pagos, quincenaDate, facturas),
+    ...buildItemsDeudas(deudas, quincenaDate),
+  ], [pagos, quincenaDate, facturas, deudas])
+
+  // El resumen financiero y el chat necesitan ver las deudas como un pago más
+  // de la quincena (monto ya prorrateado), sin tocar la lista editable.
+  const pagosConDeudas = useMemo<PagoFijo[]>(() => [
+    ...pagos,
+    ...deudas.filter(d => d.saldo > 0).map(d => ({
+      id: d.id,
+      nombre: d.nombre,
+      monto: Math.min(d.pago_mensual / 2, d.saldo),
+      emoji: d.emoji,
+      categoria: 'deuda' as const,
+    })),
+  ], [pagos, deudas])
   const totalGeneral = useMemo(() => items.reduce((s, i) => s + i.monto, 0), [items])
   const totalPagado  = useMemo(() => items.filter(i => checked.has(i.id)).reduce((s, i) => s + i.monto, 0), [items, checked])
   const porcentaje   = totalGeneral > 0 ? (totalPagado / totalGeneral) * 100 : 0
@@ -923,14 +938,14 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
       )}
 
       <ResumenFinanciero
-        pagos={pagos}
+        pagos={pagosConDeudas}
         ingresoQuincenal={INGRESO_QUINCENAL}
         quincenaActualKey={quincenaId}
         totalItems={items.length}
       />
 
       <ChatPagos
-        pagos={pagos}
+        pagos={pagosConDeudas}
         quincenaLabel={quincenaLabel}
         totalQuincena={totalGeneral}
         checkedIds={Array.from(checked)}

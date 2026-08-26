@@ -1,4 +1,5 @@
 import type { Deuda } from '@/types/deudas'
+import { getAllocacion } from '@/lib/quincenas'
 
 // Proyección de pago de deudas: amortización mes a mes con interés compuesto
 // mensual (tasa anual / 12). Si la tasa es 0 es una simple división.
@@ -168,4 +169,60 @@ export function ordenarEstrategia(deudas: Deuda[], estrategia: 'avalancha' | 'bo
     copia.sort((a, b) => a.saldo - b.saldo)
   }
   return copia
+}
+
+// ── Aporte de las deudas al checklist quincenal ────────────────────────────────
+
+const MESES_CORTOS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
+
+function money(n: number): string {
+  return '$' + n.toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+export interface CuotaDeudaQuincena {
+  id: string
+  nombre: string
+  emoji: string
+  monto: number
+  nota: string
+}
+
+// Cada deuda aporta la mitad de su cuota mensual por quincena. Si tiene dia_pago
+// se usa el mismo prorrateo que las suscripciones, para que caiga en las dos
+// quincenas previas al cobro. Las deudas saldadas no aparecen.
+export function cuotasDeudasQuincena(
+  deudas: Deuda[],
+  quincenaDate: Date,
+  hoy: Date = new Date(),
+): CuotaDeudaQuincena[] {
+  const cuotas: CuotaDeudaQuincena[] = []
+
+  for (const d of deudas) {
+    if (d.saldo <= 0) continue
+
+    const alloc = d.dia_pago
+      ? getAllocacion(d.dia_pago, d.pago_mensual, quincenaDate, hoy)
+      : { amount: d.pago_mensual / 2 }
+    if (!alloc) continue
+
+    // Nunca pedir más de lo que queda por pagar
+    const monto = Math.min(alloc.amount, d.saldo)
+
+    const proy = proyectarDeuda(d, 0, hoy)
+    const cierre = proy.nuncaTermina
+      ? '⚠️ no baja'
+      : proy.fechaFin
+        ? `libre ${MESES_CORTOS[proy.fechaFin.getMonth()]} ${proy.fechaFin.getFullYear()}`
+        : ''
+
+    cuotas.push({
+      id: d.id,
+      nombre: d.nombre,
+      emoji: d.emoji,
+      monto,
+      nota: cierre ? `quedan ${money(d.saldo)} · ${cierre}` : `quedan ${money(d.saldo)}`,
+    })
+  }
+
+  return cuotas
 }

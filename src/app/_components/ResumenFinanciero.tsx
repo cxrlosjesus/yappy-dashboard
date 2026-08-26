@@ -131,6 +131,8 @@ export default function ResumenFinanciero({ pagos, ingresoQuincenal, quincenaAct
         {(() => {
           const porCat = [
             { label: 'Transferencias', color: '#0057FF', monto: pagos.filter(p => p.categoria === 'transferencia').reduce((s,p) => s+p.monto, 0) },
+            // Las deudas llegan con el monto ya prorrateado por quincena
+            { label: 'Deudas',         color: '#E53935', monto: pagos.filter(p => p.categoria === 'deuda').reduce((s,p) => s+p.monto, 0) },
             { label: 'Ahorro',         color: '#1D9E75', monto: ahorroActual },
             { label: 'Variables',      color: '#BA7517', monto: pagos.filter(p => p.categoria === 'variable').reduce((s,p) => s+p.monto, 0) },
             { label: 'Suscripciones',  color: '#7B5EA7', monto: pagos.filter(p => p.categoria === 'suscripcion').reduce((s,p) => s+p.monto/2, 0) },

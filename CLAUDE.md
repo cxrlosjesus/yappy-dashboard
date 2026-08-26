@@ -94,7 +94,8 @@ Dos subfamilias:
   al tipo del dominio, con `?? valorPorDefecto` en cada campo.
 - *Sincronización y parsing*: `gmail-sync-logic.ts`, `super99-sync.ts`,
   `movimientos-parser.ts`.
-- *Cálculo puro*: `deudas-calc.ts` (amortización de deudas; sin React, sin I/O).
+- *Cálculo puro*: `deudas-calc.ts` (amortización de deudas) y `quincenas.ts`
+  (`getNextQuincena` / `getAllocacion`, extraídas de `PagosFijosClient`). Sin React, sin I/O.
 - *Datos hardcodeados*: `pagos-fijos-data.ts` (semilla del checklist),
   `finanzas-data.ts` (plan financiero de la vista `/finanzas`),
   `recurrentes-data.ts` (**huérfano**, ya nadie lo importa).
@@ -286,7 +287,8 @@ ellas devuelve `monto / 2` más la fecha de cobro para mostrarla como nota
 Los pagos sin `dia_cobro` (transferencias, ahorro, variables) entran completos cada quincena.
 
 **Categorías** (`PagoFijoCategoria`), en este orden de despliegue:
-`transferencia` → `ahorro` → `variable` → `suscripcion` → `cargo_bancario`.
+`transferencia` → `deuda` → `ahorro` → `variable` → `suscripcion` → `cargo_bancario`.
+`deuda` no se puede crear desde el editor de pagos fijos: se sintetiza desde `deudas_lista`.
 
 **Lo que el usuario puede hacer:** marcar/desmarcar pagos (con toast que muestra cuánto lleva
 pagado y cuánto le queda "en mano"), colapsar secciones, y entrar a modo edición para agregar,
@@ -339,8 +341,15 @@ En la UI: `DeudasClient` lista, edita y proyecta; el simulador de "¿y si abono 
 con `extra` y compara contra la proyección base. `ResumenDeudas` es la tarjeta compacta que
 aparece dentro de `/recurrentes` y enlaza aquí.
 
-**El pago mensual de las deudas NO entra en el checklist quincenal** ni en el cálculo de "en
-mano" — solo se muestra su equivalente por quincena como referencia.
+**Las deudas SÍ entran en el checklist quincenal**, en su propia sección `deuda`: cada una
+aporta la mitad de su cuota mensual (o el prorrateo por `dia_pago`, igual que una suscripción)
+y cuenta en el total, en la barra de progreso y en "en mano". Una deuda con saldo 0 desaparece,
+y la última cuota se recorta para no pedir más de lo que queda.
+
+Se leen de `deudas_lista` al montar y se releen con el evento `storage`, así que agregar una
+deuda en `/deudas` se refleja en `/recurrentes` sin recargar. **No se escriben nunca** en
+`pagos_fijos_lista`: la lista editable y las deudas son dos fuentes distintas que se combinan
+solo al construir los ítems.
 
 ---
 

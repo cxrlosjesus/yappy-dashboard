@@ -101,7 +101,7 @@ export default function ResumenDeudas() {
           )}
 
           <div style={{ fontSize: 10, color: '#bbb', marginTop: 8 }}>
-            Equivale a {fmt(resumen.totalMensual / 2)} por quincena · no está incluido en el checklist de arriba
+            {fmt(resumen.totalMensual / 2)} por quincena, ya contados en el checklist de arriba
           </div>
         </div>
       </Link>
