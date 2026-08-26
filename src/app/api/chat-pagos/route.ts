@@ -1,5 +1,6 @@
 import Groq from 'groq-sdk'
 import type { PagoFijo } from '@/types/pagos-fijos'
+import { INGRESO_QUINCENAL as INGRESO } from '@/lib/pagos-fijos-data'
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
 
@@ -20,7 +21,6 @@ function buildSystemPrompt(pagos: PagoFijo[], quincenaLabel: string, totalQuince
 
   const formatPago = (p: PagoFijo) => `  - ${p.nombre}: $${p.monto.toFixed(2)} (${p.categoria})`
 
-  const INGRESO = 859.99
   const disponible = INGRESO - totalQuincena
 
   return `Eres un asesor financiero personal amigable y directo. Conoces perfectamente las finanzas del usuario.

@@ -4,7 +4,22 @@
       "mcp__claude_ai_Gmail__gmail_get_profile",
       "mcp__claude_ai_Gmail__gmail_search_messages",
       "Bash(curl:*)",
-      "mcp__claude_ai_Notion__notion-update-data-source"
+      "mcp__claude_ai_Notion__notion-update-data-source",
+      "mcp__claude_ai_Notion__notion-search",
+      "mcp__claude_ai_Notion__notion-create-database",
+      "mcp__claude_ai_Notion__notion-fetch",
+      "Bash(npm install *)",
+      "Bash(vercel *)",
+      "Bash(npx tsc *)",
+      "mcp__claude_ai_Gmail__search_threads",
+      "mcp__claude_ai_Gmail__get_thread",
+      "WebFetch(domain:dgi-fep.mef.gob.pa)",
+      "Bash(npx next *)",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(d.get\\('id','ERROR:'+str\\(d\\)\\)\\)\")",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); [print\\(r['id'], r.get\\('title',[{}]\\)[0].get\\('plain_text',''\\)\\) for r in d.get\\('results',[]\\)]\")",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('parent'\\)\\)\\)\")",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); [print\\(r['id'], r.get\\('properties',{}\\).get\\('title',{}\\).get\\('title',[{}]\\)[0].get\\('plain_text','\\(sin titulo\\)'\\)\\) for r in d.get\\('results',[]\\)]\")",
+      "Bash(node -e ' *)"
     ]
   }
 }

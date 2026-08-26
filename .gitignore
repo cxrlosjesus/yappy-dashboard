@@ -6,3 +6,6 @@ out/
 
 .vercel
 .env*.local
+
+# TS incremental build cache
+tsconfig.tsbuildinfo

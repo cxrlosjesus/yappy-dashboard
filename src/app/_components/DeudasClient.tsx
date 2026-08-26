@@ -1,0 +1,965 @@
+'use client'
+
+import Link from 'next/link'
+import { useState, useEffect, useMemo } from 'react'
+import type { Deuda, DeudaTipo } from '@/types/deudas'
+import { proyectarDeuda, resumenDeudas, ordenarEstrategia, type ProyeccionDeuda } from '@/lib/deudas-calc'
+import { INGRESO_QUINCENAL } from '@/lib/pagos-fijos-data'
+
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
+const STORAGE_DEUDAS = 'deudas_lista'
+
+function fmt(n: number) {
+  return '$' + n.toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function fmtMes(d: Date | null) {
+  return d ? `${MESES[d.getMonth()]} ${d.getFullYear()}` : '—'
+}
+
+function fmtFecha(d: Date | null) {
+  return d ? `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}` : '—'
+}
+
+function fmtDuracion(meses: number) {
+  if (meses <= 0) return 'listo'
+  const a = Math.floor(meses / 12)
+  const m = meses % 12
+  if (a === 0) return `${m} ${m === 1 ? 'mes' : 'meses'}`
+  if (m === 0) return `${a} ${a === 1 ? 'año' : 'años'}`
+  return `${a}a ${m}m`
+}
+
+function hoyISO() {
+  const d = new Date()
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${mm}-${dd}`
+}
+
+// ── Config visual ──────────────────────────────────────────────────────────────
+
+const TIPO_CONFIG: Record<DeudaTipo, { label: string; color: string }> = {
+  tarjeta:  { label: 'Tarjeta',  color: '#E53935' },
+  prestamo: { label: 'Préstamo', color: '#0057FF' },
+  personal: { label: 'Personal', color: '#BA7517' },
+  otro:     { label: 'Otro',     color: '#7B5EA7' },
+}
+
+const TIPOS: DeudaTipo[] = ['tarjeta', 'prestamo', 'personal', 'otro']
+
+const EMOJIS_DEUDA = ['💳','🏦','🚗','🏠','🎓','📱','💻','🛋️','🩺','🤝','📄','✈️','🛠️','💸']
+
+const EXTRAS = [0, 25, 50, 100, 200]
+
+// ── Formulario deuda ───────────────────────────────────────────────────────────
+
+interface FormDeuda {
+  nombre: string
+  emoji: string
+  tipo: DeudaTipo
+  saldo: string
+  pago_mensual: string
+  tasa_anual: string
+  monto_original: string
+  dia_pago: string
+  acreedor: string
+}
+
+function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
+  deudaEditar?: Deuda
+  onGuardar: (d: Deuda) => void
+  onCerrar: () => void
+}) {
+  const [form, setForm] = useState<FormDeuda>({
+    nombre:         deudaEditar?.nombre ?? '',
+    emoji:          deudaEditar?.emoji ?? '💳',
+    tipo:           deudaEditar?.tipo ?? 'tarjeta',
+    saldo:          deudaEditar ? String(deudaEditar.saldo) : '',
+    pago_mensual:   deudaEditar ? String(deudaEditar.pago_mensual) : '',
+    tasa_anual:     deudaEditar?.tasa_anual ? String(deudaEditar.tasa_anual) : '',
+    monto_original: deudaEditar?.monto_original ? String(deudaEditar.monto_original) : '',
+    dia_pago:       deudaEditar?.dia_pago ? String(deudaEditar.dia_pago) : '',
+    acreedor:       deudaEditar?.acreedor ?? '',
+  })
+  const [showEmojis, setShowEmojis] = useState(false)
+
+  const saldoNum = parseFloat(form.saldo) || 0
+  const pagoNum  = parseFloat(form.pago_mensual) || 0
+  const tasaNum  = parseFloat(form.tasa_anual) || 0
+  const valido   = form.nombre.trim() !== '' && saldoNum > 0 && pagoNum > 0
+
+  // Vista previa en vivo mientras escribe
+  const preview = useMemo<ProyeccionDeuda | null>(() => {
+    if (saldoNum <= 0 || pagoNum <= 0) return null
+    return proyectarDeuda({
+      id: 'preview', nombre: '', emoji: '', tipo: form.tipo,
+      saldo: saldoNum, pago_mensual: pagoNum, tasa_anual: tasaNum,
+      ...(form.dia_pago ? { dia_pago: parseInt(form.dia_pago) } : {}),
+      creada: hoyISO(), abonos: [],
+    })
+  }, [saldoNum, pagoNum, tasaNum, form.dia_pago, form.tipo])
+
+  function guardar() {
+    if (!valido) return
+    const originalNum = parseFloat(form.monto_original) || 0
+    const diaNum      = parseInt(form.dia_pago) || 0
+    const nueva: Deuda = {
+      id: deudaEditar?.id ?? `deuda-${Date.now()}`,
+      nombre: form.nombre.trim(),
+      emoji: form.emoji,
+      tipo: form.tipo,
+      saldo: saldoNum,
+      pago_mensual: pagoNum,
+      tasa_anual: tasaNum,
+      ...(originalNum > 0 ? { monto_original: originalNum } : {}),
+      ...(diaNum >= 1 && diaNum <= 31 ? { dia_pago: diaNum } : {}),
+      ...(form.acreedor.trim() ? { acreedor: form.acreedor.trim() } : {}),
+      creada: deudaEditar?.creada ?? hoyISO(),
+      abonos: deudaEditar?.abonos ?? [],
+    }
+    onGuardar(nueva)
+  }
+
+  const labelStyle = { fontSize: 11, color: '#888', marginBottom: 6, fontWeight: 600 } as const
+  const inputStyle = {
+    width: '100%', border: '1.5px solid #E8E8E8', borderRadius: 10,
+    padding: '10px 12px', fontSize: 14, outline: 'none', boxSizing: 'border-box' as const,
+  }
+
+  return (
+    <>
+      <div onClick={onCerrar} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 300 }} />
+      <div style={{
+        position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+        width: '100%', maxWidth: 480, background: '#fff',
+        borderRadius: '20px 20px 0 0', padding: '20px 20px 36px',
+        zIndex: 400, boxShadow: '0 -4px 30px rgba(0,0,0,0.15)',
+        maxHeight: '92vh', overflowY: 'auto',
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+          <span style={{ fontSize: 16, fontWeight: 700 }}>{deudaEditar ? 'Editar deuda' : 'Nueva deuda'}</span>
+          <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#999' }}>✕</button>
+        </div>
+
+        {/* Emoji */}
+        <div style={{ marginBottom: 14 }}>
+          <div style={labelStyle}>EMOJI</div>
+          <button
+            onClick={() => setShowEmojis(v => !v)}
+            style={{ fontSize: 28, background: '#F5F5F7', border: 'none', borderRadius: 12, padding: '8px 14px', cursor: 'pointer' }}
+          >
+            {form.emoji}
+          </button>
+          {showEmojis && (
+            <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {EMOJIS_DEUDA.map(e => (
+                <button key={e} onClick={() => { setForm(f => ({ ...f, emoji: e })); setShowEmojis(false) }}
+                  style={{ fontSize: 22, background: form.emoji === e ? '#FFE8E8' : '#F5F5F7', border: 'none', borderRadius: 8, padding: '4px 8px', cursor: 'pointer' }}>
+                  {e}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Nombre */}
+        <div style={{ marginBottom: 14 }}>
+          <div style={labelStyle}>NOMBRE</div>
+          <input
+            value={form.nombre}
+            onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))}
+            placeholder="Ej: Tarjeta Banco General, Carro..."
+            style={inputStyle}
+          />
+        </div>
+
+        {/* Tipo */}
+        <div style={{ marginBottom: 14 }}>
+          <div style={labelStyle}>TIPO</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            {TIPOS.map(t => (
+              <button
+                key={t}
+                onClick={() => setForm(f => ({ ...f, tipo: t }))}
+                style={{
+                  padding: '8px', borderRadius: 8, border: '1.5px solid',
+                  borderColor: form.tipo === t ? TIPO_CONFIG[t].color : '#E8E8E8',
+                  background: form.tipo === t ? TIPO_CONFIG[t].color + '15' : '#fff',
+                  color: form.tipo === t ? TIPO_CONFIG[t].color : '#555',
+                  fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                {TIPO_CONFIG[t].label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Saldo + pago mensual */}
+        <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+          <div style={{ flex: 1 }}>
+            <div style={labelStyle}>SALDO ACTUAL ($)</div>
+            <input type="number" min="0" step="0.01" value={form.saldo}
+              onChange={e => setForm(f => ({ ...f, saldo: e.target.value }))}
+              placeholder="1500.00" style={inputStyle} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={labelStyle}>PAGO MENSUAL ($)</div>
+            <input type="number" min="0" step="0.01" value={form.pago_mensual}
+              onChange={e => setForm(f => ({ ...f, pago_mensual: e.target.value }))}
+              placeholder="100.00" style={inputStyle} />
+          </div>
+        </div>
+
+        {/* Tasa + día de pago */}
+        <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+          <div style={{ flex: 1 }}>
+            <div style={labelStyle}>INTERÉS ANUAL (%)</div>
+            <input type="number" min="0" step="0.01" value={form.tasa_anual}
+              onChange={e => setForm(f => ({ ...f, tasa_anual: e.target.value }))}
+              placeholder="0" style={inputStyle} />
+            <div style={{ fontSize: 10, color: '#aaa', marginTop: 3 }}>0 si no cobra interés</div>
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={labelStyle}>DÍA DE PAGO</div>
+            <input type="number" min="1" max="31" value={form.dia_pago}
+              onChange={e => setForm(f => ({ ...f, dia_pago: e.target.value }))}
+              placeholder="Ej: 15" style={inputStyle} />
+            <div style={{ fontSize: 10, color: '#aaa', marginTop: 3 }}>Opcional</div>
+          </div>
+        </div>
+
+        {/* Monto original + acreedor */}
+        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+          <div style={{ flex: 1 }}>
+            <div style={labelStyle}>MONTO ORIGINAL ($)</div>
+            <input type="number" min="0" step="0.01" value={form.monto_original}
+              onChange={e => setForm(f => ({ ...f, monto_original: e.target.value }))}
+              placeholder="Opcional" style={inputStyle} />
+            <div style={{ fontSize: 10, color: '#aaa', marginTop: 3 }}>Para ver el progreso</div>
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={labelStyle}>ACREEDOR</div>
+            <input value={form.acreedor}
+              onChange={e => setForm(f => ({ ...f, acreedor: e.target.value }))}
+              placeholder="Opcional" style={inputStyle} />
+          </div>
+        </div>
+
+        {/* Vista previa de la proyección */}
+        {preview && (
+          <div style={{
+            background: preview.nuncaTermina ? '#FEE2E2' : '#F2F6FF',
+            border: `1px solid ${preview.nuncaTermina ? '#FCA5A5' : '#D6E2FF'}`,
+            borderRadius: 12, padding: '12px 14px', marginBottom: 16,
+          }}>
+            {preview.nuncaTermina ? (
+              <div style={{ fontSize: 12, color: '#991B1B', lineHeight: 1.5 }}>
+                ⚠️ Con {fmt(pagoNum)} al mes esta deuda <b>nunca se termina</b>: solo el interés del
+                primer mes es {fmt(preview.interesPrimerMes)}. Sube el abono.
+              </div>
+            ) : (
+              <>
+                <div style={{ fontSize: 11, color: '#666', marginBottom: 3 }}>Pagando {fmt(pagoNum)} al mes</div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: '#0057FF' }}>
+                  Terminas en {fmtMes(preview.fechaFin)}
+                </div>
+                <div style={{ fontSize: 11, color: '#666', marginTop: 3 }}>
+                  {preview.meses} pagos · {fmtDuracion(preview.meses)}
+                  {preview.totalIntereses > 0 ? ` · ${fmt(preview.totalIntereses)} en intereses` : ''}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        <button
+          onClick={guardar}
+          disabled={!valido}
+          style={{
+            width: '100%', padding: '14px', borderRadius: 12, border: 'none',
+            background: valido ? '#1A1A2E' : '#E8E8E8',
+            color: valido ? '#fff' : '#aaa',
+            fontSize: 14, fontWeight: 700, cursor: valido ? 'pointer' : 'default',
+          }}
+        >
+          {deudaEditar ? 'Guardar cambios' : 'Agregar deuda'}
+        </button>
+      </div>
+    </>
+  )
+}
+
+// ── Modal: registrar abono ─────────────────────────────────────────────────────
+
+function ModalAbono({ deuda, onGuardar, onCerrar }: {
+  deuda: Deuda
+  onGuardar: (monto: number, fecha: string) => void
+  onCerrar: () => void
+}) {
+  const [monto, setMonto] = useState(String(deuda.pago_mensual))
+  const [fecha, setFecha] = useState(hoyISO())
+
+  const montoNum   = parseFloat(monto) || 0
+  const valido     = montoNum > 0
+  const nuevoSaldo = Math.max(Math.round((deuda.saldo - montoNum) * 100) / 100, 0)
+
+  return (
+    <>
+      <div onClick={onCerrar} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 500 }} />
+      <div style={{
+        position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+        width: '100%', maxWidth: 480, background: '#fff',
+        borderRadius: '20px 20px 0 0', padding: '20px 20px 36px',
+        zIndex: 600, boxShadow: '0 -4px 30px rgba(0,0,0,0.15)',
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+          <span style={{ fontSize: 16, fontWeight: 700 }}>{deuda.emoji} Registrar abono</span>
+          <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#999' }}>✕</button>
+        </div>
+
+        <div style={{ fontSize: 11, color: '#888', marginBottom: 6, fontWeight: 600 }}>MONTO ($)</div>
+        <input
+          type="number" min="0" step="0.01" value={monto}
+          onChange={e => setMonto(e.target.value)}
+          style={{
+            width: '100%', border: '1.5px solid #E8E8E8', borderRadius: 10, padding: '12px',
+            fontSize: 18, fontWeight: 700, outline: 'none', boxSizing: 'border-box', marginBottom: 14,
+          }}
+        />
+
+        <div style={{ fontSize: 11, color: '#888', marginBottom: 6, fontWeight: 600 }}>FECHA</div>
+        <input
+          type="date" value={fecha}
+          onChange={e => setFecha(e.target.value)}
+          style={{
+            width: '100%', border: '1.5px solid #E8E8E8', borderRadius: 10, padding: '10px 12px',
+            fontSize: 14, outline: 'none', boxSizing: 'border-box', marginBottom: 16,
+          }}
+        />
+
+        <div style={{ background: '#F5F5F7', borderRadius: 12, padding: '12px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: 12, color: '#666' }}>Saldo después del abono</span>
+          <span style={{ fontSize: 14, fontWeight: 800, color: nuevoSaldo === 0 ? '#1D9E75' : '#111' }}>
+            {nuevoSaldo === 0 ? '🎉 ' : ''}{fmt(nuevoSaldo)}
+          </span>
+        </div>
+
+        <button
+          onClick={() => { if (valido) onGuardar(montoNum, fecha) }}
+          disabled={!valido}
+          style={{
+            width: '100%', padding: '14px', borderRadius: 12, border: 'none',
+            background: valido ? '#1D9E75' : '#E8E8E8',
+            color: valido ? '#fff' : '#aaa',
+            fontSize: 14, fontWeight: 700, cursor: valido ? 'pointer' : 'default',
+          }}
+        >
+          Registrar abono
+        </button>
+      </div>
+    </>
+  )
+}
+
+// ── Detalle de una deuda ───────────────────────────────────────────────────────
+
+function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onEliminar }: {
+  deuda: Deuda
+  onCerrar: () => void
+  onEditar: () => void
+  onAbonar: () => void
+  onEliminar: () => void
+}) {
+  const [extra, setExtra] = useState(0)
+  const [verTodo, setVerTodo] = useState(false)
+  const [confirmar, setConfirmar] = useState(false)
+
+  const base  = useMemo(() => proyectarDeuda(deuda, 0), [deuda])
+  const conEx = useMemo(() => proyectarDeuda(deuda, extra), [deuda, extra])
+
+  const original = deuda.monto_original && deuda.monto_original > 0 ? deuda.monto_original : deuda.saldo
+  const pagado   = Math.max(original - deuda.saldo, 0)
+  const pct      = original > 0 ? Math.min((pagado / original) * 100, 100) : 0
+
+  const mesesAhorrados   = base.nuncaTermina || conEx.nuncaTermina ? 0 : base.meses - conEx.meses
+  const interesAhorrado  = base.nuncaTermina || conEx.nuncaTermina ? 0 : base.totalIntereses - conEx.totalIntereses
+
+  const cuotas = verTodo ? conEx.cronograma : conEx.cronograma.slice(0, 6)
+  const color  = TIPO_CONFIG[deuda.tipo].color
+
+  return (
+    <>
+      <div onClick={onCerrar} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 200 }} />
+      <div style={{
+        position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+        width: '100%', maxWidth: 480, background: '#F2F3F7',
+        borderRadius: '22px 22px 0 0', zIndex: 300,
+        boxShadow: '0 -4px 30px rgba(0,0,0,0.18)',
+        maxHeight: '92vh', overflowY: 'auto',
+      }}>
+        {/* Cabecera */}
+        <div style={{
+          background: 'linear-gradient(160deg, #0D1B3E 0%, #1A1A2E 100%)',
+          color: '#fff', padding: '20px 20px 22px', borderRadius: '22px 22px 0 0',
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 26 }}>{deuda.emoji}</span>
+              <div>
+                <div style={{ fontSize: 17, fontWeight: 800 }}>{deuda.nombre}</div>
+                <div style={{ fontSize: 11, opacity: 0.5, marginTop: 2 }}>
+                  {TIPO_CONFIG[deuda.tipo].label}
+                  {deuda.acreedor ? ` · ${deuda.acreedor}` : ''}
+                  {deuda.tasa_anual > 0 ? ` · ${deuda.tasa_anual}% anual` : ' · sin interés'}
+                </div>
+              </div>
+            </div>
+            <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: 'rgba(255,255,255,0.5)' }}>✕</button>
+          </div>
+
+          <div style={{ marginTop: 18 }}>
+            <div style={{ fontSize: 10, opacity: 0.45, fontWeight: 700, letterSpacing: 1 }}>SALDO PENDIENTE</div>
+            <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: -1, marginTop: 2 }}>{fmt(deuda.saldo)}</div>
+          </div>
+
+          {/* Progreso */}
+          <div style={{ marginTop: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, opacity: 0.55, marginBottom: 5 }}>
+              <span>Pagado {fmt(pagado)}</span>
+              <span>{pct.toFixed(0)}% de {fmt(original)}</span>
+            </div>
+            <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: 10, height: 8, overflow: 'hidden' }}>
+              <div style={{
+                height: '100%', borderRadius: 10, width: `${pct}%`,
+                background: 'linear-gradient(90deg, #1D9E75, #4AE8A2)',
+                transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
+              }} />
+            </div>
+          </div>
+        </div>
+
+        <div style={{ padding: '14px 14px 32px' }}>
+          {/* Aviso: el abono no cubre intereses */}
+          {base.nuncaTermina && (
+            <div style={{
+              background: '#FEE2E2', border: '1px solid #FCA5A5', borderRadius: 14,
+              padding: '13px 15px', marginBottom: 10, fontSize: 12, color: '#991B1B', lineHeight: 1.5,
+            }}>
+              ⚠️ <b>Esta deuda no baja.</b> El interés del primer mes es {fmt(base.interesPrimerMes)} y
+              estás abonando {fmt(deuda.pago_mensual)}. Necesitas pagar más que el interés para
+              que el saldo empiece a bajar.
+            </div>
+          )}
+
+          {/* Proyección */}
+          {!base.nuncaTermina && (
+            <div style={{ background: '#fff', borderRadius: 18, padding: '16px', marginBottom: 10, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
+              <div style={{ fontSize: 11, color: '#888', fontWeight: 600, marginBottom: 10 }}>
+                SI SIGUES PAGANDO {fmt(deuda.pago_mensual)} AL MES
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 14 }}>
+                <span style={{ fontSize: 24, fontWeight: 900, color, letterSpacing: -0.5 }}>{fmtMes(base.fechaFin)}</span>
+                <span style={{ fontSize: 12, color: '#888' }}>({fmtDuracion(base.meses)})</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                {[
+                  { l: 'Pagos restantes', v: String(base.meses) },
+                  { l: 'Último pago',     v: fmtFecha(base.fechaFin) },
+                  { l: 'Intereses',       v: fmt(base.totalIntereses) },
+                  { l: 'Total a pagar',   v: fmt(base.totalAPagar) },
+                ].map(({ l, v }) => (
+                  <div key={l} style={{ background: '#F7F8FA', borderRadius: 12, padding: '10px 12px' }}>
+                    <div style={{ fontSize: 10, color: '#999', marginBottom: 3 }}>{l}</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#111' }}>{v}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Simulador de abono extra */}
+          <div style={{ background: '#fff', borderRadius: 18, padding: '16px', marginBottom: 10, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
+            <div style={{ fontSize: 11, color: '#888', fontWeight: 600, marginBottom: 10 }}>¿Y SI ABONO MÁS?</div>
+            <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+              {EXTRAS.map(e => (
+                <button
+                  key={e}
+                  onClick={() => setExtra(e)}
+                  style={{
+                    flex: 1, padding: '9px 4px', borderRadius: 10, border: '1.5px solid',
+                    borderColor: extra === e ? '#1A1A2E' : '#E8E8E8',
+                    background: extra === e ? '#1A1A2E' : '#fff',
+                    color: extra === e ? '#fff' : '#555',
+                    fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                  }}
+                >
+                  {e === 0 ? 'Igual' : `+$${e}`}
+                </button>
+              ))}
+            </div>
+
+            {conEx.nuncaTermina ? (
+              <div style={{ fontSize: 12, color: '#991B1B' }}>Aún con ese extra la deuda no se paga.</div>
+            ) : extra === 0 ? (
+              <div style={{ fontSize: 12, color: '#888' }}>
+                Toca un extra para ver cuánto te adelantarías pagando {fmt(deuda.pago_mensual + 25)} o más.
+              </div>
+            ) : (
+              <div style={{ background: '#E8F8F2', borderRadius: 12, padding: '12px 14px' }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#1D9E75', marginBottom: 4 }}>
+                  Terminas en {fmtMes(conEx.fechaFin)}
+                </div>
+                <div style={{ fontSize: 11, color: '#3B7A63', lineHeight: 1.5 }}>
+                  Pagando {fmt(deuda.pago_mensual + extra)} al mes acabas{' '}
+                  <b>{mesesAhorrados} {mesesAhorrados === 1 ? 'mes' : 'meses'} antes</b>
+                  {interesAhorrado > 0.01 ? <> y te ahorras <b>{fmt(interesAhorrado)}</b> en intereses</> : null}.
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Cronograma */}
+          {conEx.cronograma.length > 0 && (
+            <div style={{ background: '#fff', borderRadius: 18, padding: '16px', marginBottom: 10, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <span style={{ fontSize: 11, color: '#888', fontWeight: 600 }}>CRONOGRAMA</span>
+                {conEx.cronograma.length > 6 && (
+                  <button
+                    onClick={() => setVerTodo(v => !v)}
+                    style={{ background: 'none', border: 'none', color: '#0057FF', fontSize: 11, fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                  >
+                    {verTodo ? 'Ver menos' : `Ver los ${conEx.cronograma.length}`}
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', fontSize: 10, color: '#bbb', paddingBottom: 6, borderBottom: '1px solid #F0F0F0' }}>
+                <span style={{ width: 62 }}>Fecha</span>
+                <span style={{ flex: 1, textAlign: 'right' }}>Pago</span>
+                {deuda.tasa_anual > 0 && <span style={{ flex: 1, textAlign: 'right' }}>Interés</span>}
+                <span style={{ flex: 1, textAlign: 'right' }}>Saldo</span>
+              </div>
+
+              <div style={{ maxHeight: verTodo ? 320 : undefined, overflowY: verTodo ? 'auto' : undefined }}>
+                {cuotas.map(c => (
+                  <div key={c.mes} style={{ display: 'flex', fontSize: 12, padding: '8px 0', borderBottom: '0.5px solid #F5F5F5' }}>
+                    <span style={{ width: 62, color: '#666' }}>{MESES[c.fecha.getMonth()]} {String(c.fecha.getFullYear()).slice(2)}</span>
+                    <span style={{ flex: 1, textAlign: 'right', color: '#111', fontWeight: 500 }}>{fmt(c.pago)}</span>
+                    {deuda.tasa_anual > 0 && <span style={{ flex: 1, textAlign: 'right', color: '#E53935' }}>{fmt(c.interes)}</span>}
+                    <span style={{ flex: 1, textAlign: 'right', color: c.saldo === 0 ? '#1D9E75' : '#888', fontWeight: c.saldo === 0 ? 700 : 400 }}>
+                      {fmt(c.saldo)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Historial de abonos */}
+          {deuda.abonos.length > 0 && (
+            <div style={{ background: '#fff', borderRadius: 18, padding: '16px', marginBottom: 10, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
+              <div style={{ fontSize: 11, color: '#888', fontWeight: 600, marginBottom: 10 }}>
+                ABONOS REGISTRADOS ({deuda.abonos.length})
+              </div>
+              {[...deuda.abonos].reverse().slice(0, 8).map((a, i) => (
+                <div key={`${a.fecha}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '0.5px solid #F5F5F5', fontSize: 12 }}>
+                  <span style={{ color: '#666' }}>{fmtFecha(new Date(a.fecha + 'T12:00:00'))}</span>
+                  <span style={{ fontWeight: 700, color: '#1D9E75' }}>−{fmt(a.monto)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Acciones */}
+          <button
+            onClick={onAbonar}
+            style={{
+              width: '100%', padding: '14px', borderRadius: 14, border: 'none',
+              background: '#1D9E75', color: '#fff', fontSize: 14, fontWeight: 700,
+              cursor: 'pointer', marginBottom: 8,
+            }}
+          >
+            💸 Registrar abono
+          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              onClick={onEditar}
+              style={{
+                flex: 1, padding: '12px', borderRadius: 12, border: '1.5px solid #E8E8E8',
+                background: '#fff', color: '#333', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+              }}
+            >
+              ✏️ Editar
+            </button>
+            <button
+              onClick={() => { if (confirmar) onEliminar(); else { setConfirmar(true); setTimeout(() => setConfirmar(false), 3000) } }}
+              style={{
+                flex: 1, padding: '12px', borderRadius: 12, border: 'none',
+                background: confirmar ? '#DC2626' : '#FEE2E2',
+                color: confirmar ? '#fff' : '#DC2626',
+                fontSize: 13, fontWeight: 700, cursor: 'pointer',
+              }}
+            >
+              {confirmar ? '¿Seguro? Eliminar' : '🗑️ Eliminar'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+// ── Tarjeta de deuda ───────────────────────────────────────────────────────────
+
+function DeudaCard({ deuda, onClick }: { deuda: Deuda; onClick: () => void }) {
+  const proy     = useMemo(() => proyectarDeuda(deuda, 0), [deuda])
+  const config   = TIPO_CONFIG[deuda.tipo]
+  const original = deuda.monto_original && deuda.monto_original > 0 ? deuda.monto_original : deuda.saldo
+  const pagado   = Math.max(original - deuda.saldo, 0)
+  const pct      = original > 0 ? Math.min((pagado / original) * 100, 100) : 0
+
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        background: '#fff', borderRadius: 18, padding: '15px 16px', marginBottom: 10,
+        boxShadow: '0 1px 6px rgba(0,0,0,0.06)', cursor: 'pointer',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{
+          width: 42, height: 42, borderRadius: 13, flexShrink: 0,
+          background: config.color + '14',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
+        }}>
+          {deuda.emoji}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#111' }}>{deuda.nombre}</div>
+          <div style={{ fontSize: 11, color: '#aaa', marginTop: 2 }}>
+            {fmt(deuda.pago_mensual)}/mes
+            {deuda.tasa_anual > 0 ? ` · ${deuda.tasa_anual}%` : ''}
+            {deuda.dia_pago ? ` · día ${deuda.dia_pago}` : ''}
+          </div>
+        </div>
+        <div style={{ textAlign: 'right', flexShrink: 0 }}>
+          <div style={{ fontSize: 15, fontWeight: 800, color: '#111' }}>{fmt(deuda.saldo)}</div>
+          <div style={{ fontSize: 10, color: '#bbb' }}>pendiente</div>
+        </div>
+      </div>
+
+      {/* Barra de progreso */}
+      <div style={{ background: '#F0F0F0', borderRadius: 6, height: 5, overflow: 'hidden', margin: '12px 0 8px' }}>
+        <div style={{
+          height: '100%', borderRadius: 6, width: `${pct}%`,
+          background: `linear-gradient(90deg, ${config.color}, ${config.color}99)`,
+          transition: 'width 0.4s ease',
+        }} />
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        {proy.nuncaTermina ? (
+          <span style={{ fontSize: 11, color: '#DC2626', fontWeight: 600 }}>
+            ⚠️ El abono no cubre los intereses
+          </span>
+        ) : (
+          <span style={{ fontSize: 11, color: '#666' }}>
+            Terminas <b style={{ color: config.color }}>{fmtMes(proy.fechaFin)}</b> · {proy.meses} pagos
+          </span>
+        )}
+        <span style={{ fontSize: 11, color: '#bbb' }}>{pct.toFixed(0)}% pagado →</span>
+      </div>
+    </div>
+  )
+}
+
+// ── Página principal ───────────────────────────────────────────────────────────
+
+export default function DeudasClient() {
+  const [deudas, setDeudas] = useState<Deuda[]>([])
+  const [loaded, setLoaded] = useState(false)
+
+  const [detalle, setDetalle]       = useState<string | null>(null)
+  const [mostrarForm, setMostrarForm] = useState(false)
+  const [deudaEditar, setDeudaEditar] = useState<Deuda | undefined>(undefined)
+  const [abonando, setAbonando]     = useState<string | null>(null)
+  const [estrategia, setEstrategia] = useState<'avalancha' | 'bola_nieve' | null>(null)
+
+  // Cargar de localStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_DEUDAS)
+      if (saved) {
+        const lista: Deuda[] = JSON.parse(saved)
+        setDeudas(lista.map(d => ({ ...d, abonos: d.abonos ?? [] })))
+      }
+    } catch {}
+    setLoaded(true)
+  }, [])
+
+  // Persistir
+  useEffect(() => {
+    if (!loaded) return
+    localStorage.setItem(STORAGE_DEUDAS, JSON.stringify(deudas))
+  }, [deudas, loaded])
+
+  const resumen = useMemo(() => resumenDeudas(deudas), [deudas])
+
+  const listaOrdenada = useMemo(() => {
+    if (!estrategia) return deudas
+    return ordenarEstrategia(deudas, estrategia)
+  }, [deudas, estrategia])
+
+  const deudaDetalle = deudas.find(d => d.id === detalle)
+  const deudaAbono   = deudas.find(d => d.id === abonando)
+
+  function guardarDeuda(nueva: Deuda) {
+    setDeudas(prev => prev.some(d => d.id === nueva.id)
+      ? prev.map(d => (d.id === nueva.id ? nueva : d))
+      : [...prev, nueva])
+    setMostrarForm(false)
+    setDeudaEditar(undefined)
+  }
+
+  function eliminarDeuda(id: string) {
+    setDeudas(prev => prev.filter(d => d.id !== id))
+    setDetalle(null)
+  }
+
+  function registrarAbono(id: string, monto: number, fecha: string) {
+    setDeudas(prev => prev.map(d => d.id === id
+      ? {
+          ...d,
+          saldo: Math.max(Math.round((d.saldo - monto) * 100) / 100, 0),
+          abonos: [...d.abonos, { fecha, monto }],
+        }
+      : d))
+    setAbonando(null)
+  }
+
+  const porcentajeIngreso = INGRESO_QUINCENAL > 0
+    ? (resumen.totalMensual / (INGRESO_QUINCENAL * 2)) * 100
+    : 0
+
+  return (
+    <div style={{ maxWidth: 480, margin: '0 auto', paddingBottom: 40, background: '#F2F3F7', minHeight: '100vh' }}>
+
+      {/* ── HEADER ─────────────────────────────────────────────────────────── */}
+      <div style={{
+        background: 'linear-gradient(160deg, #3B0D1B 0%, #1A1A2E 45%, #22103A 100%)',
+        color: '#fff', padding: '52px 20px 28px', borderRadius: '0 0 28px 28px',
+        boxShadow: '0 8px 32px rgba(13,27,62,0.35)',
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Link href="/recurrentes" style={{
+            color: 'rgba(255,255,255,0.5)', textDecoration: 'none', fontSize: 13,
+            display: 'flex', alignItems: 'center', gap: 4,
+          }}>
+            ← Pagos fijos
+          </Link>
+          <button
+            onClick={() => { setDeudaEditar(undefined); setMostrarForm(true) }}
+            style={{
+              background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)',
+              color: 'rgba(255,255,255,0.85)', borderRadius: 20, padding: '5px 13px',
+              fontSize: 12, fontWeight: 600, cursor: 'pointer', backdropFilter: 'blur(8px)',
+            }}
+          >
+            + Nueva deuda
+          </button>
+        </div>
+
+        <div style={{ marginTop: 16, marginBottom: 20 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.5, opacity: 0.4, textTransform: 'uppercase', marginBottom: 4 }}>
+            {deudas.length === 0
+              ? 'Sin deudas registradas'
+              : `${deudas.length} deuda${deudas.length > 1 ? 's' : ''} · ${fmt(resumen.totalMensual)} al mes`}
+          </div>
+          <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1 }}>Deudas</div>
+        </div>
+
+        {/* Progreso global */}
+        {deudas.length > 0 && (
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <span style={{ fontSize: 12, opacity: 0.55 }}>
+                {fmt(resumen.totalPagado)} pagado de {fmt(resumen.totalOriginal)}
+              </span>
+              <span style={{
+                fontSize: 15, fontWeight: 800,
+                background: 'rgba(255,255,255,0.08)', borderRadius: 20, padding: '2px 10px',
+              }}>
+                {resumen.porcentajePagado.toFixed(0)}%
+              </span>
+            </div>
+            <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, height: 9, overflow: 'hidden' }}>
+              <div style={{
+                height: '100%', borderRadius: 10, width: `${resumen.porcentajePagado}%`,
+                background: 'linear-gradient(90deg, #1D9E75, #4AE8A2)',
+                transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
+                boxShadow: resumen.porcentajePagado > 0 ? '0 0 12px rgba(74,232,162,0.4)' : 'none',
+              }} />
+            </div>
+          </div>
+        )}
+
+        {/* Tarjetas */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div style={{
+            background: 'rgba(229,57,53,0.12)', border: '1px solid rgba(229,57,53,0.28)',
+            borderRadius: 16, padding: '14px 16px', backdropFilter: 'blur(12px)',
+          }}>
+            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1, color: '#FF8A85', marginBottom: 6 }}>DEBES EN TOTAL</div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#FF8A85', lineHeight: 1, letterSpacing: -0.5 }}>
+              {fmt(resumen.totalSaldo)}
+            </div>
+            <div style={{ fontSize: 10, opacity: 0.4, marginTop: 4 }}>saldo pendiente</div>
+          </div>
+
+          <div style={{
+            background: 'rgba(74,232,162,0.1)', border: '1px solid rgba(74,232,162,0.25)',
+            borderRadius: 16, padding: '14px 16px', backdropFilter: 'blur(12px)',
+          }}>
+            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1, color: '#4AE8A2', marginBottom: 6 }}>LIBRE DE DEUDAS</div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#4AE8A2', lineHeight: 1, letterSpacing: -0.5 }}>
+              {resumen.algunaSinFin && !resumen.fechaLibertad ? '—' : fmtMes(resumen.fechaLibertad)}
+            </div>
+            <div style={{ fontSize: 10, opacity: 0.4, marginTop: 4 }}>
+              {resumen.mesesMax > 0 ? `en ${fmtDuracion(resumen.mesesMax)}` : 'si sigues así'}
+            </div>
+          </div>
+        </div>
+
+        {/* Píldoras */}
+        {deudas.length > 0 && (
+          <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
+            {[
+              { label: 'Al mes', value: fmt(resumen.totalMensual) },
+              { label: 'Por quincena', value: fmt(resumen.totalMensual / 2) },
+              { label: 'Intereses', value: fmt(resumen.totalIntereses) },
+              { label: 'Del ingreso', value: `${porcentajeIngreso.toFixed(0)}%` },
+            ].map(({ label, value }) => (
+              <div key={label} style={{
+                flex: 1, background: 'rgba(255,255,255,0.06)', borderRadius: 10,
+                padding: '7px 6px', textAlign: 'center', border: '1px solid rgba(255,255,255,0.07)',
+              }}>
+                <div style={{ fontSize: 9, opacity: 0.45, marginBottom: 2 }}>{label}</div>
+                <div style={{ fontSize: 11, fontWeight: 700 }}>{value}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── CONTENIDO ──────────────────────────────────────────────────────── */}
+      <div style={{ padding: '14px 14px 0' }}>
+        {!loaded ? null : deudas.length === 0 ? (
+          <div style={{ background: '#fff', borderRadius: 18, padding: '32px 24px', textAlign: 'center', boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
+            <div style={{ fontSize: 40, marginBottom: 12 }}>💳</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#111', marginBottom: 6 }}>Todavía no hay deudas</div>
+            <div style={{ fontSize: 12, color: '#888', lineHeight: 1.6, marginBottom: 18 }}>
+              Agrega cuánto debes y cuánto abonas al mes. Te calculo en qué fecha terminas de
+              pagar, cuánto vas a pagar en intereses y qué pasa si abonas un poco más.
+            </div>
+            <button
+              onClick={() => { setDeudaEditar(undefined); setMostrarForm(true) }}
+              style={{
+                padding: '12px 22px', borderRadius: 12, border: 'none',
+                background: '#1A1A2E', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+              }}
+            >
+              + Agregar mi primera deuda
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Estrategia sugerida */}
+            {deudas.length > 1 && (
+              <div style={{ background: '#fff', borderRadius: 18, padding: '14px 16px', marginBottom: 10, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
+                <div style={{ fontSize: 11, color: '#888', fontWeight: 600, marginBottom: 9 }}>ORDEN PARA ATACARLAS</div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {([
+                    { key: null,          label: 'Como están' },
+                    { key: 'avalancha',   label: '🔥 Mayor interés' },
+                    { key: 'bola_nieve',  label: '⚡ Menor saldo' },
+                  ] as const).map(({ key, label }) => (
+                    <button
+                      key={label}
+                      onClick={() => setEstrategia(key)}
+                      style={{
+                        flex: 1, padding: '8px 4px', borderRadius: 10, border: '1.5px solid',
+                        borderColor: estrategia === key ? '#1A1A2E' : '#E8E8E8',
+                        background: estrategia === key ? '#1A1A2E' : '#fff',
+                        color: estrategia === key ? '#fff' : '#555',
+                        fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {estrategia && (
+                  <div style={{ fontSize: 10, color: '#aaa', marginTop: 7, lineHeight: 1.5 }}>
+                    {estrategia === 'avalancha'
+                      ? 'Cualquier plata extra va a la primera de la lista: la de mayor interés. Es la que menos intereses te cuesta a la larga.'
+                      : 'Cualquier plata extra va a la primera de la lista: la más pequeña. La eliminas rápido y liberas su cuota mensual.'}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {listaOrdenada.map(d => (
+              <DeudaCard key={d.id} deuda={d} onClick={() => setDetalle(d.id)} />
+            ))}
+
+            <button
+              onClick={() => { setDeudaEditar(undefined); setMostrarForm(true) }}
+              style={{
+                width: '100%', padding: '14px', borderRadius: 12, border: '2px dashed #DDD',
+                background: '#fff', color: '#555', fontSize: 14, fontWeight: 600,
+                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                marginBottom: 10,
+              }}
+            >
+              <span style={{ fontSize: 18 }}>+</span> Agregar deuda
+            </button>
+
+            <div style={{ fontSize: 10, color: '#bbb', textAlign: 'center', lineHeight: 1.6, padding: '4px 20px 0' }}>
+              Las proyecciones asumen que sigues pagando lo mismo cada mes y que no vuelves a
+              usar la línea de crédito. Los datos se guardan en este navegador.
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* ── SHEETS ─────────────────────────────────────────────────────────── */}
+      {deudaDetalle && (
+        <DetalleDeuda
+          deuda={deudaDetalle}
+          onCerrar={() => setDetalle(null)}
+          onEditar={() => { setDeudaEditar(deudaDetalle); setMostrarForm(true) }}
+          onAbonar={() => setAbonando(deudaDetalle.id)}
+          onEliminar={() => eliminarDeuda(deudaDetalle.id)}
+        />
+      )}
+
+      {mostrarForm && (
+        <ModalDeuda
+          deudaEditar={deudaEditar}
+          onGuardar={guardarDeuda}
+          onCerrar={() => { setMostrarForm(false); setDeudaEditar(undefined) }}
+        />
+      )}
+
+      {deudaAbono && (
+        <ModalAbono
+          deuda={deudaAbono}
+          onGuardar={(monto, fecha) => registrarAbono(deudaAbono.id, monto, fecha)}
+          onCerrar={() => setAbonando(null)}
+        />
+      )}
+    </div>
+  )
+}

@@ -3,13 +3,14 @@
 import Link from 'next/link'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import type { PagoFijo, PagoFijoCategoria } from '@/types/pagos-fijos'
+import { INGRESO_QUINCENAL } from '@/lib/pagos-fijos-data'
 import type { Factura } from '@/lib/facturas-queries'
 import ChatPagos from './ChatPagos'
 import ResumenFinanciero from './ResumenFinanciero'
+import ResumenDeudas from './ResumenDeudas'
 
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 const STORAGE_LISTA = 'pagos_fijos_lista'
-const INGRESO_QUINCENAL = 859.99
 
 function fmt(n: number) {
   return '$' + n.toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -880,6 +881,9 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
           />
         ))}
       </div>
+
+      {/* ── DEUDAS ────────────────────────────────────────── */}
+      <ResumenDeudas />
 
       {/* ── TOAST ──────────────────────────────────────────────────────────── */}
       <style>{`

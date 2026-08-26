@@ -449,6 +449,36 @@ export default function DashboardClient({ resumen }: { resumen: YappyResumen }) 
                 <span style={{ fontSize: 13, color: '#aaa' }}>→</span>
               </div>
             </Link>
+            <Link href="/deudas" style={{ textDecoration: 'none', gridColumn: 'span 2' }}>
+              <div style={{
+                background: '#fff', borderRadius: 16, padding: '14px 16px',
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#E53935', display: 'inline-block' }} />
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>💳 Deudas</div>
+                    <div style={{ fontSize: 11, color: '#aaa', marginTop: 1 }}>Cuánto debes · cuándo terminas de pagar</div>
+                  </div>
+                </div>
+                <span style={{ fontSize: 13, color: '#aaa' }}>→</span>
+              </div>
+            </Link>
+            <Link href="/compras" style={{ textDecoration: 'none', gridColumn: 'span 2' }}>
+              <div style={{
+                background: '#fff', borderRadius: 16, padding: '14px 16px',
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#1a7a4a', display: 'inline-block' }} />
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>🛒 Super 99</div>
+                    <div style={{ fontSize: 11, color: '#aaa', marginTop: 1 }}>Historial de compras · por categoría</div>
+                  </div>
+                </div>
+                <span style={{ fontSize: 13, color: '#aaa' }}>→</span>
+              </div>
+            </Link>
           </div>
           <Link href="/movimientos" style={{ textDecoration: 'none', display: 'block', marginBottom: 10 }}>
             <div style={{

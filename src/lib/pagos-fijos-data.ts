@@ -30,3 +30,6 @@ export const PAGOS_FIJOS: PagoFijo[] = [
   { id: 'seguro-fraude',  nombre: 'Seguro fraude',     monto: 1.00,   emoji: '🏦', categoria: 'cargo_bancario', dia_cobro: 1 },
   { id: 'itbms',          nombre: 'ITBMS + impuesto',  monto: 0.23,   emoji: '🏦', categoria: 'cargo_bancario', dia_cobro: 1 },
 ]
+
+// Ingreso quincenal neto. Lo consumen PagosFijosClient y DeudasClient.
+export const INGRESO_QUINCENAL = 859.99
