@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useMemo } from 'react'
 import type { Deuda } from '@/types/deudas'
 import { resumenDeudas } from '@/lib/deudas-calc'
+import { C, CIFRAS } from '@/lib/colores'
 
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 
@@ -23,11 +24,11 @@ export default function ResumenDeudas({ deudas }: { deudas: Deuda[] }) {
     return (
       <Link href="/deudas" style={{ textDecoration: 'none' }}>
         <div style={{
-          padding: '14px 18px', borderTop: '1px solid #F1F2F4',
+          padding: '14px 18px', borderTop: `1px solid ${C.linea}`,
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
-          <span style={{ fontSize: 13, color: '#8A9099' }}>💳  Agregar una deuda</span>
-          <span style={{ fontSize: 12, color: '#CDD1D7' }}>→</span>
+          <span style={{ fontSize: 13, color: C.ink3 }}>💳  Agregar una deuda</span>
+          <span style={{ fontSize: 12, color: C.chevron }}>→</span>
         </div>
       </Link>
     )
@@ -40,16 +41,16 @@ export default function ResumenDeudas({ deudas }: { deudas: Deuda[] }) {
   return (
     <Link href="/deudas" style={{ textDecoration: 'none' }}>
       <div style={{
-        padding: '11px 18px 13px', background: '#FAFBFC',
+        padding: '11px 18px 13px', background: C.canvas,
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
       }}>
-        <span style={{ fontSize: 11, color: '#8A9099' }}>
-          Debes <b style={{ color: '#6B7078', fontWeight: 600 }}>{fmt(resumen.totalSaldo)}</b>
+        <span style={{ fontSize: 11, color: C.ink3 }}>
+          Debes <b style={{ color: C.ink2, fontWeight: 600, ...CIFRAS }}>{fmt(resumen.totalSaldo)}</b>
           {resumen.algunaSinFin && !resumen.fechaLibertad
             ? ' · ⚠️ una no baja'
-            : <> · libre en <b style={{ color: '#6B7078', fontWeight: 600 }}>{libre}</b></>}
+            : <> · libre en <b style={{ color: C.ink2, fontWeight: 600, ...CIFRAS }}>{libre}</b></>}
         </span>
-        <span style={{ fontSize: 12, color: '#CDD1D7' }}>→</span>
+        <span style={{ fontSize: 12, color: C.chevron }}>→</span>
       </div>
     </Link>
   )

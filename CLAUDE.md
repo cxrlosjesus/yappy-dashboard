@@ -477,8 +477,19 @@ Cosas reales del repo, para no tropezar ni "arreglar" lo que es intencional:
 - Español en nombres de dominio, comentarios y UI.
 - Server Component hace los cálculos → Client Component recibe datos planos y solo interactúa.
 - Estilos inline, mobile-first, contenedor `maxWidth: 480, margin: '0 auto'`.
-- Azul de marca `#0057FF`; fondo `#f5f5f5`. Verde `#1D9E75` (positivo/ahorro), ámbar `#BA7517`
-  (alerta/variable), rojo `#E53935`/`#DC2626` (negativo), morado `#7B5EA7` (suscripciones).
+- Azul de marca `#0057FF` (themeColor de la PWA); fondo `#f5f5f5`. El resto de pantallas
+  todavía repite sus colores como constantes locales.
+- **El panel de pagos fijos NO**: usa `lib/colores.ts`, un sistema medido, y es el modelo a
+  seguir si se migran las demás. Dos reglas lo ordenan:
+  1. **Verde y rojo son estado** (pagado, positivo, alerta) y por eso **no** aparecen en la
+     paleta de categorías. Antes Ahorro era verde y Deudas roja, y chocaban con el verde de
+     "pagado".
+  2. Los valores están medidos, no elegidos a ojo: la paleta categórica pasa el validador de
+     `dataviz` (ΔE visión normal 19.6 sobre un piso de 15; ΔE daltonismo 9.1 sobre 8) y cada
+     par texto/fondo pasa WCAG 2.2 AA, con el ratio anotado al lado de cada token.
+  Si tocas un color, **vuelve a correr las dos validaciones**; no lo ajustes a ojo.
+- Los montos llevan `fontVariantNumeric: 'tabular-nums'` (`CIFRAS`) para que las columnas de
+  dinero alineen.
 - Montos siempre con `toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })`
   — hay una función `fmt()` local casi en cada componente.
 - Fechas en formato `YYYY-MM-DD` como string; al construir `Date` desde una fecha suelta se usa
