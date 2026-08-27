@@ -83,7 +83,7 @@ español (`monto`, `quincena`, `pagos`, `movimientos`). Mantener esa convención
 
 **`src/types/`** — Tipos del dominio, sin lógica. Un archivo por área:
 `yappy.ts`, `movimientos.ts`, `pagos-fijos.ts`, `finanzas.ts`, `compras.ts`,
-`recurrentes.ts`, `deudas.ts`.
+`recurrentes.ts`, `deudas.ts`, `ahorros.ts`.
 
 **`src/lib/`** — Todo el acceso a datos y la lógica pesada. Nada aquí importa React.
 Dos subfamilias:
@@ -94,7 +94,8 @@ Dos subfamilias:
   al tipo del dominio, con `?? valorPorDefecto` en cada campo.
 - *Sincronización y parsing*: `gmail-sync-logic.ts`, `super99-sync.ts`,
   `movimientos-parser.ts`.
-- *Cálculo puro*: `deudas-calc.ts` (amortización de deudas) y `quincenas.ts`
+- *Cálculo puro*: `deudas-calc.ts` (amortización), `ahorros-calc.ts` (proyección de metas
+  y agrupación por banco) y `quincenas.ts`
   (`getNextQuincena` / `getAllocacion`, extraídas de `PagosFijosClient`). Sin React, sin I/O.
 - *Datos hardcodeados*: `pagos-fijos-data.ts` (semilla del checklist),
   `finanzas-data.ts` (plan financiero de la vista `/finanzas`),
@@ -131,6 +132,7 @@ plano al cliente.
 | `/recurrentes` | server, dynamic | `PAGOS_FIJOS` + Notion Facturas | `PagosFijosClient` (checklist quincenal) |
 | `/finanzas` | server, estático | `PLAN_FINANCIERO` (constante) | `FinanzasClient` |
 | `/deudas` | server, estático | `localStorage` (cliente) | `DeudasClient` (deudas + proyección de pago) |
+| `/ahorros` | server, estático | `localStorage` (cliente) | `AhorrosClient` (cuentas de ahorro por banco) |
 | `/compras` | server, dynamic | Notion Compras | `ComprasClient` (Super 99 por producto) |
 | `/upload` | server, dynamic | `GET /api/upload-movimientos` | `UploadClient` |
 
@@ -330,7 +332,8 @@ tocar los tres.
 | `checklist_<YYYY-M-D>` | Array de ids marcados en esa quincena. Uno por quincena; nunca se borran → forman el historial |
 | `ultima_quincena` | Id de la última quincena vista, para disparar el decremento de gastos temporales |
 | `meta_ahorro_quincenal` | Meta de ahorro editable (`ResumenFinanciero`) |
-| `deudas_lista` | `Deuda[]`. La consumen `/deudas` y la tarjeta `ResumenDeudas` de pagos fijos |
+| `deudas_lista` | `Deuda[]`. La consumen `/deudas` y la fila `ResumenDeudas` de pagos fijos |
+| `cuentas_ahorro` | `CuentaAhorro[]`. La consumen `/ahorros` y la fila `ResumenAhorros`. **Es la fuente de verdad del saldo y la meta** que el checklist pinta bajo cada ítem de ahorro; el `acumulado` de `pagos-fijos-data.ts` ya no manda |
 
 `ResumenFinanciero` recorre `localStorage` buscando claves `checklist_*` para reconstruir el
 historial de las últimas 8 quincenas y calcular la "salud financiera"

@@ -449,6 +449,21 @@ export default function DashboardClient({ resumen }: { resumen: YappyResumen }) 
                 <span style={{ fontSize: 13, color: '#aaa' }}>→</span>
               </div>
             </Link>
+            <Link href="/ahorros" style={{ textDecoration: 'none', gridColumn: 'span 2' }}>
+              <div style={{
+                background: '#fff', borderRadius: 16, padding: '14px 16px',
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#1baf7a', display: 'inline-block' }} />
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>🏦 Ahorros</div>
+                    <div style={{ fontSize: 11, color: '#aaa', marginTop: 1 }}>Saldo por banco · cuándo llegas a la meta</div>
+                  </div>
+                </div>
+                <span style={{ fontSize: 13, color: '#aaa' }}>→</span>
+              </div>
+            </Link>
             <Link href="/deudas" style={{ textDecoration: 'none', gridColumn: 'span 2' }}>
               <div style={{
                 background: '#fff', borderRadius: 16, padding: '14px 16px',

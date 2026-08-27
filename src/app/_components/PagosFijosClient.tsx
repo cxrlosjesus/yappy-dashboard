@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import type { PagoFijo, PagoFijoCategoria } from '@/types/pagos-fijos'
 import type { Deuda } from '@/types/deudas'
+import type { CuentaAhorro } from '@/types/ahorros'
 import { cuotasDeudasQuincena } from '@/lib/deudas-calc'
 import { getNextQuincena, getAllocacion } from '@/lib/quincenas'
 import { INGRESO_QUINCENAL } from '@/lib/pagos-fijos-data'
@@ -12,10 +13,13 @@ import type { Factura } from '@/lib/facturas-queries'
 import ChatPagos from './ChatPagos'
 import ResumenFinanciero from './ResumenFinanciero'
 import ResumenDeudas from './ResumenDeudas'
+import ResumenAhorros from './ResumenAhorros'
+import { CUENTAS_AHORRO } from '@/lib/ahorros-data'
 
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 const STORAGE_LISTA = 'pagos_fijos_lista'
 const STORAGE_DEUDAS = 'deudas_lista'
+const STORAGE_AHORROS = 'cuentas_ahorro'
 
 function fmt(n: number) {
   return '$' + n.toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -620,6 +624,10 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
   // Deudas: se administran en /deudas, aquí solo se leen para el checklist
   const [deudas, setDeudas] = useState<Deuda[]>([])
 
+  // Cuentas de ahorro: se administran en /ahorros. Son la fuente de verdad
+  // del saldo y la meta que el checklist pinta bajo cada ítem de ahorro.
+  const [cuentas, setCuentas] = useState<CuentaAhorro[]>(CUENTAS_AHORRO)
+
   // Modo edición
   const [editando, setEditando] = useState(false)
   const [mostrarForm, setMostrarForm] = useState(false)
@@ -708,6 +716,24 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
+  // Cargar cuentas de ahorro, con la misma resincronización entre pestañas.
+  useEffect(() => {
+    function cargarCuentas() {
+      try {
+        const saved = localStorage.getItem(STORAGE_AHORROS)
+        const lista: CuentaAhorro[] = saved ? JSON.parse(saved) : CUENTAS_AHORRO
+        setCuentas(lista.map(c => ({ ...c, aportes: c.aportes ?? [] })))
+      } catch { setCuentas(CUENTAS_AHORRO) }
+    }
+    cargarCuentas()
+
+    function onStorage(e: StorageEvent) {
+      if (e.key === STORAGE_AHORROS) cargarCuentas()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
   // Persistir lista cuando cambia. Ojo: solo `pagos`, nunca las deudas —
   // si entraran aquí quedarían duplicadas en la lista editable.
   useEffect(() => {
@@ -766,10 +792,20 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
     setMostrarForm(true)
   }
 
-  const items = useMemo(() => [
-    ...buildItems(pagos, quincenaDate, facturas),
-    ...buildItemsDeudas(deudas, quincenaDate),
-  ], [pagos, quincenaDate, facturas, deudas])
+  const items = useMemo(() => {
+    const base = [
+      ...buildItems(pagos, quincenaDate, facturas),
+      ...buildItemsDeudas(deudas, quincenaDate),
+    ]
+    // El saldo real de la cuenta pisa el `acumulado` que venía escrito a mano
+    // en pagos-fijos-data. Enlazan por id (ahorro-bg, ahorro-banistmo…).
+    const porId = new Map(cuentas.map(c => [c.id, c]))
+    return base.map(i => {
+      if (i.categoria !== 'ahorro') return i
+      const c = porId.get(i.id)
+      return c ? { ...i, meta: c.meta, acumulado: c.saldo } : i
+    })
+  }, [pagos, quincenaDate, facturas, deudas, cuentas])
 
   // El resumen financiero y el chat necesitan ver las deudas como un pago más
   // de la quincena (monto ya prorrateado), sin tocar la lista editable.
@@ -942,12 +978,14 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
                 onToggleColapso={() => toggleColapso(cat)}
                 primera={i === 0}
               />
-              {/* El contexto de las deudas, pegado a su propia sección */}
-              {cat === 'deuda' && <ResumenDeudas deudas={deudas} />}
+              {/* El contexto que el checklist no puede dar, pegado a su sección */}
+              {cat === 'ahorro' && <ResumenAhorros cuentas={cuentas} />}
+              {cat === 'deuda'  && <ResumenDeudas deudas={deudas} />}
             </div>
           ))}
-          {/* Si no hay deudas, la invitación va al final de la hoja */}
-          {!categoriasVisibles.includes('deuda') && <ResumenDeudas deudas={deudas} />}
+          {/* Si la sección no existe, la invitación va al final de la hoja */}
+          {!categoriasVisibles.includes('ahorro') && <ResumenAhorros cuentas={cuentas} />}
+          {!categoriasVisibles.includes('deuda')  && <ResumenDeudas deudas={deudas} />}
         </div>
 
         {/* Resumen financiero: consulta, no acción */}

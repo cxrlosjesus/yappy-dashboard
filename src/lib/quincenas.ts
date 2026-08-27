@@ -22,6 +22,18 @@ function cobroEnMes(y: number, m: number, dia_cobro: number): Date {
   return new Date(y, m, Math.min(dia_cobro, diasDelMes(y, m)))
 }
 
+// Avanza n quincenas desde una fecha. n = 1 es la próxima quincena.
+// Las quincenas caen el 12 y el 26, así que avanzar es alternar entre ambas.
+export function avanzarQuincenas(desde: Date, n: number): Date {
+  let q = getNextQuincena(desde)
+  for (let i = 1; i < n; i++) {
+    q = q.getDate() === 12
+      ? new Date(q.getFullYear(), q.getMonth(), 26)
+      : new Date(q.getFullYear(), q.getMonth() + 1, 12)
+  }
+  return q
+}
+
 export function getNextDueDate(dia_cobro: number, desde: Date = new Date()): Date {
   const thisMonth = cobroEnMes(desde.getFullYear(), desde.getMonth(), dia_cobro)
   if (thisMonth > desde) return thisMonth
