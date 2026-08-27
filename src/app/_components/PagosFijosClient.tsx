@@ -450,6 +450,8 @@ function VistaEdicion({ pagos, onEliminar, onAgregar, onEditar, onCerrar }: {
 
 // ── Componentes checklist ──────────────────────────────────────────────────────
 
+// El emoji ES la casilla: al marcar se vuelve un círculo verde con ✓.
+// Evita tener dos columnas de iconos compitiendo en cada fila.
 function PagoItem({ item, checked, onToggle }: {
   item: ChecklistItem
   checked: boolean
@@ -459,45 +461,46 @@ function PagoItem({ item, checked, onToggle }: {
     <div
       onClick={onToggle}
       style={{
-        display: 'flex', alignItems: 'center', gap: 12,
-        padding: '14px 0', borderBottom: '0.5px solid #f2f2f2',
-        cursor: 'pointer', opacity: checked ? 0.45 : 1,
-        transition: 'opacity 0.2s',
+        display: 'flex', alignItems: 'center', gap: 13,
+        padding: '12px 0', cursor: 'pointer',
         WebkitTapHighlightColor: 'transparent',
       }}
     >
       <div style={{
-        width: 26, height: 26, borderRadius: 8, flexShrink: 0,
-        border: checked ? 'none' : '2px solid #E0E0E0',
-        background: checked ? 'linear-gradient(135deg, #1D9E75, #4AE8A2)' : '#fff',
+        width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        transition: 'all 0.18s cubic-bezier(0.4,0,0.2,1)',
-        boxShadow: checked ? '0 2px 8px rgba(29,158,117,0.35)' : '0 1px 3px rgba(0,0,0,0.06)',
+        background: checked ? '#1D9E75' : '#F4F5F7',
+        color: '#fff', fontSize: checked ? 14 : 16, fontWeight: 800,
+        transition: 'background 0.2s ease',
       }}>
-        {checked && <span style={{ color: '#fff', fontSize: 14, fontWeight: 800 }}>✓</span>}
+        {checked ? '✓' : item.emoji}
       </div>
-      <span style={{ fontSize: 20, flexShrink: 0 }}>{item.emoji}</span>
+
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{
-          fontSize: 14, fontWeight: 500, color: '#111',
+          fontSize: 14, fontWeight: 500,
+          color: checked ? '#B6BAC0' : '#16181D',
           textDecoration: checked ? 'line-through' : 'none',
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+          transition: 'color 0.2s ease',
         }}>
           {item.nombre}
         </div>
-        {item.nota && (
+        {/* La nota desaparece al marcar: ya no hay nada que decidir */}
+        {item.nota && !checked && (
           <div style={{
-            fontSize: 11, color: '#aaa', marginTop: 2,
+            fontSize: 11, color: '#A8ADB5', marginTop: 2,
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
             {item.nota}
           </div>
         )}
       </div>
+
       <span style={{
-        fontSize: 15, fontWeight: 700, color: '#111', flexShrink: 0,
-        letterSpacing: -0.3,
-        textDecoration: checked ? 'line-through' : 'none',
+        fontSize: 14, fontWeight: 600, flexShrink: 0, letterSpacing: -0.2,
+        color: checked ? '#C4C8CE' : '#16181D',
+        transition: 'color 0.2s ease',
       }}>
         {fmt(item.monto)}
       </span>
@@ -505,93 +508,80 @@ function PagoItem({ item, checked, onToggle }: {
   )
 }
 
-function Seccion({ categoria, items, checked, onToggle, colapsada, onToggleColapso }: {
+function Seccion({ categoria, items, checked, onToggle, colapsada, onToggleColapso, primera }: {
   categoria: PagoFijoCategoria
   items: ChecklistItem[]
   checked: Set<string>
   onToggle: (id: string) => void
   colapsada: boolean
   onToggleColapso: () => void
+  primera: boolean
 }) {
   if (items.length === 0) return null
   const config = CATEGORIA_CONFIG[categoria]
   const total = items.reduce((s, i) => s + i.monto, 0)
   const nPagados = items.filter(i => checked.has(i.id)).length
-  const pagado = items.filter(i => checked.has(i.id)).reduce((s, i) => s + i.monto, 0)
   const listo = nPagados === items.length
 
   return (
-    <div style={{
-      background: '#fff', borderRadius: 18, padding: '14px 16px', marginBottom: 10,
-      boxShadow: listo ? '0 1px 4px rgba(0,0,0,0.04)' : '0 1px 6px rgba(0,0,0,0.06)',
-      transition: 'box-shadow 0.25s ease',
-    }}>
-      {/* Cabecera — siempre visible, clickeable para plegar */}
+    <div style={{ borderTop: primera ? 'none' : '1px solid #F1F2F4' }}>
+      {/* Cabecera: nombre, cuántos llevas, total. Nada más. */}
       <div
         onClick={onToggleColapso}
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', marginBottom: colapsada ? 0 : 12 }}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 9,
+          padding: '15px 18px', cursor: 'pointer',
+          WebkitTapHighlightColor: 'transparent',
+        }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <span style={{
-            width: 9, height: 9, borderRadius: '50%', display: 'inline-block', flexShrink: 0,
-            background: listo ? '#1D9E75' : config.color,
-            boxShadow: listo ? 'none' : `0 0 0 3px ${config.color}1A`,
-            transition: 'background 0.25s ease',
-          }} />
+        <span style={{
+          width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
+          background: listo ? '#D8DBE0' : config.color,
+          transition: 'background 0.25s ease',
+        }} />
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 7 }}>
           <span style={{
             fontSize: 13, fontWeight: 600,
-            color: listo ? '#9AA0A6' : '#333',
+            color: listo ? '#B6BAC0' : '#3A3F47',
             transition: 'color 0.25s ease',
           }}>
             {config.label}
           </span>
-          <span style={{
-            fontSize: 10, fontWeight: 700, borderRadius: 20, padding: '2px 7px', flexShrink: 0,
-            background: listo ? '#E8F8F2' : '#F2F3F7',
-            color: listo ? '#1D9E75' : '#9AA0A6',
-            transition: 'all 0.25s ease',
-          }}>
-            {listo ? '✓ listo' : `${nPagados}/${items.length}`}
+          <span style={{ fontSize: 11, color: '#C4C8CE' }}>
+            {listo ? '✓' : `${nPagados}/${items.length}`}
           </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          <div style={{ textAlign: 'right' }}>
-            <span style={{
-              fontSize: 13, fontWeight: 700,
-              color: listo ? '#9AA0A6' : '#111',
-              textDecoration: listo ? 'line-through' : 'none',
-              transition: 'color 0.25s ease',
-            }}>
-              {fmt(total)}
-            </span>
-            {!listo && pagado > 0 && (
-              <span style={{ fontSize: 11, color: '#aaa', display: 'block' }}>faltan {fmt(total - pagado)}</span>
-            )}
-          </div>
-          <span style={{ fontSize: 12, color: '#ccc', transform: colapsada ? 'rotate(-90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', display: 'inline-block' }}>▼</span>
-        </div>
+        </span>
+        <span style={{
+          fontSize: 13, fontWeight: 600, letterSpacing: -0.2,
+          color: listo ? '#C4C8CE' : '#16181D',
+          transition: 'color 0.25s ease',
+        }}>
+          {fmt(total)}
+        </span>
+        <span style={{
+          fontSize: 9, color: '#CDD1D7', flexShrink: 0,
+          transform: colapsada ? 'rotate(-90deg)' : 'rotate(0deg)',
+          transition: 'transform 0.2s', display: 'inline-block',
+        }}>
+          ▼
+        </span>
       </div>
 
-      {/* Contenido colapsable con animación */}
+      {/* Contenido plegable */}
       <div style={{
         overflow: 'hidden',
-        maxHeight: colapsada ? 0 : 2000,
+        maxHeight: colapsada ? 0 : 3000,
         opacity: colapsada ? 0 : 1,
         transition: 'max-height 0.3s ease, opacity 0.2s ease',
       }}>
-        {items.map(i => (
+        <div style={{ padding: '0 18px 10px' }}>
+          {items.map(i => (
             <div key={i.id}>
               <PagoItem item={i} checked={checked.has(i.id)} onToggle={() => onToggle(i.id)} />
-              {/* Meta de ahorro individual */}
+              {/* Meta de ahorro */}
               {i.meta !== undefined && i.acumulado !== undefined && (
-                <div style={{ marginBottom: 10, padding: '8px 0 4px 34px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <span style={{ fontSize: 11, color: '#888' }}>
-                      Llevas <span style={{ fontWeight: 700, color: '#1D9E75' }}>{fmt(i.acumulado)}</span>
-                    </span>
-                    <span style={{ fontSize: 11, color: '#aaa' }}>Meta {fmt(i.meta)}</span>
-                  </div>
-                  <div style={{ background: '#F0F0F0', borderRadius: 6, height: 5, overflow: 'hidden' }}>
+                <div style={{ padding: '0 0 12px 45px' }}>
+                  <div style={{ background: '#F1F2F4', borderRadius: 6, height: 4, overflow: 'hidden' }}>
                     <div style={{
                       height: '100%', borderRadius: 6,
                       background: i.acumulado >= i.meta ? '#1D9E75' : '#4A90FF',
@@ -599,15 +589,16 @@ function Seccion({ categoria, items, checked, onToggle, colapsada, onToggleColap
                       transition: 'width 0.4s ease',
                     }} />
                   </div>
-                  <div style={{ fontSize: 10, color: '#aaa', marginTop: 3 }}>
+                  <div style={{ fontSize: 10, color: '#A8ADB5', marginTop: 5 }}>
                     {i.acumulado >= i.meta
                       ? '🎉 Meta alcanzada'
-                      : `${((i.acumulado / i.meta) * 100).toFixed(0)}% · faltan ${fmt(i.meta - i.acumulado)}`}
+                      : `${fmt(i.acumulado)} de ${fmt(i.meta)} · faltan ${fmt(i.meta - i.acumulado)}`}
                   </div>
                 </div>
               )}
             </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -806,6 +797,12 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
     return map
   }, [items])
 
+  // Solo las categorías con ítems: definen los separadores de la hoja
+  const categoriasVisibles = useMemo(
+    () => ORDEN.filter(cat => (porCategoria.get(cat)?.length ?? 0) > 0),
+    [porCategoria],
+  )
+
   // Vista edición
   if (editando) {
     return (
@@ -837,9 +834,7 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
         position: 'fixed', top: 0, left: '50%', zIndex: 80,
         width: '100%', maxWidth: 480,
         background: 'rgba(13,27,62,0.94)', backdropFilter: 'blur(16px)',
-        borderBottom: '1px solid rgba(255,255,255,0.08)',
-        // safe-area: instalada como PWA, la barra no debe meterse bajo el notch
-        padding: '11px 16px',
+        padding: '11px 18px',
         paddingTop: 'calc(11px + env(safe-area-inset-top))',
         color: '#fff',
         display: 'flex', alignItems: 'center', gap: 12,
@@ -848,27 +843,18 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
         transform: scrolled ? 'translateX(-50%) translateY(0)' : 'translateX(-50%) translateY(-110%)',
         transition: 'opacity 0.22s ease, transform 0.28s cubic-bezier(0.4,0,0.2,1)',
       }}>
-        <div style={{ flexShrink: 0 }}>
-          <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: 0.8, color: '#4AE8A2', opacity: 0.85 }}>EN MANO</div>
-          <div style={{ fontSize: 16, fontWeight: 900, letterSpacing: -0.4, lineHeight: 1.1 }}>{fmt(enMano)}</div>
+        <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: -0.5, flexShrink: 0 }}>
+          {fmt(enMano)}
+        </span>
+        <div style={{ flex: 1, background: 'rgba(255,255,255,0.14)', borderRadius: 8, height: 4, overflow: 'hidden' }}>
+          <div style={{
+            height: '100%', borderRadius: 8, width: `${porcentaje}%`,
+            background: completo ? '#4AE8A2' : 'rgba(255,255,255,0.65)',
+            transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
+          }} />
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ background: 'rgba(255,255,255,0.12)', borderRadius: 8, height: 5, overflow: 'hidden' }}>
-            <div style={{
-              height: '100%', borderRadius: 8, width: `${porcentaje}%`,
-              background: completo ? 'linear-gradient(90deg,#1D9E75,#4AE8A2)' : 'linear-gradient(90deg,#4A90FF,#7B5EA7)',
-              transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
-            }} />
-          </div>
-          <div style={{ fontSize: 9, opacity: 0.5, marginTop: 4 }}>
-            {itemsPagados} de {items.length} · faltan {fmt(totalGeneral - totalPagado)}
-          </div>
-        </div>
-        <span style={{
-          flexShrink: 0, fontSize: 12, fontWeight: 800,
-          color: completo ? '#4AE8A2' : 'rgba(255,255,255,0.8)',
-        }}>
-          {completo ? '✓' : `${porcentaje.toFixed(0)}%`}
+        <span style={{ flexShrink: 0, fontSize: 11, opacity: 0.5 }}>
+          {completo ? '✓' : `${itemsPagados}/${items.length}`}
         </span>
       </div>
 
@@ -876,118 +862,107 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
       <div style={{
         background: 'linear-gradient(165deg, #0D1B3E 0%, #1A1A2E 55%, #22103A 100%)',
         color: '#fff',
-        padding: '52px 20px 28px',
+        padding: '52px 22px 32px',
         borderRadius: '0 0 30px 30px',
-        boxShadow: '0 10px 34px rgba(13,27,62,0.32)',
       }}>
         {/* Nav */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Link href="/dashboard" style={{
-            color: 'rgba(255,255,255,0.5)', textDecoration: 'none', fontSize: 13,
-            display: 'flex', alignItems: 'center', gap: 4,
+            color: 'rgba(255,255,255,0.45)', textDecoration: 'none', fontSize: 13,
           }}>
             ← Dashboard
           </Link>
           <button
             onClick={() => setEditando(true)}
             style={{
-              background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)',
-              color: 'rgba(255,255,255,0.85)', borderRadius: 20, padding: '5px 13px',
-              fontSize: 12, fontWeight: 600, cursor: 'pointer', backdropFilter: 'blur(8px)',
+              background: 'none', border: 'none', padding: 0,
+              color: 'rgba(255,255,255,0.45)', fontSize: 13, cursor: 'pointer',
             }}
           >
-            ✏️ Editar
+            Editar
           </button>
         </div>
 
-        {/* Quincena */}
-        <div style={{
-          marginTop: 20, fontSize: 11, fontWeight: 600, letterSpacing: 1.4,
-          opacity: 0.38, textTransform: 'uppercase',
-        }}>
-          Quincena del {quincenaLabel}
-        </div>
-
-        {/* Número protagonista: lo que te queda en la mano ahora mismo */}
-        <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: '#4AE8A2' }}>
-            EN MANO AHORA
+        {/* Un solo número, y una línea que lo explica */}
+        <div style={{ marginTop: 30 }}>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>
+            En mano · quincena del {quincenaLabel}
           </div>
           <div style={{
-            fontSize: 44, fontWeight: 900, letterSpacing: -1.8,
-            lineHeight: 1.05, marginTop: 5,
+            fontSize: 46, fontWeight: 800, letterSpacing: -2,
+            lineHeight: 1.05, marginTop: 6,
           }}>
             {fmt(enMano)}
           </div>
-          <div style={{ fontSize: 12, opacity: 0.5, marginTop: 7 }}>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginTop: 8 }}>
             {alTerminar >= 0 ? (
-              <>te sobran <b style={{ color: '#4AE8A2', opacity: 1, fontWeight: 700 }}>{fmt(alTerminar)}</b> si pagas todo</>
+              <>te sobran <b style={{ color: '#4AE8A2', fontWeight: 600 }}>{fmt(alTerminar)}</b> si pagas todo</>
             ) : (
-              <>te faltan <b style={{ color: '#FF6B6B', opacity: 1, fontWeight: 700 }}>{fmt(Math.abs(alTerminar))}</b> para cubrir la quincena</>
+              <>te faltan <b style={{ color: '#FF6B6B', fontWeight: 600 }}>{fmt(Math.abs(alTerminar))}</b> para cubrir la quincena</>
             )}
           </div>
         </div>
 
-        {/* Progreso: dinero y cuántos pagos, en una sola línea */}
-        <div style={{ marginTop: 22 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-            <span style={{ fontSize: 12, opacity: 0.55 }}>
-              {itemsPagados} de {items.length} pagos · {fmt(totalPagado)} de {fmt(totalGeneral)}
-            </span>
-            <span style={{
-              fontSize: 13, fontWeight: 800,
-              color: completo ? '#4AE8A2' : 'rgba(255,255,255,0.85)',
-            }}>
-              {completo ? '✓ Completo' : `${porcentaje.toFixed(0)}%`}
-            </span>
-          </div>
-          <div style={{ background: 'rgba(255,255,255,0.09)', borderRadius: 10, height: 8, overflow: 'hidden' }}>
+        {/* Progreso: la barra dice el porcentaje, el texto dice lo que falta */}
+        <div style={{ marginTop: 26 }}>
+          <div style={{ background: 'rgba(255,255,255,0.12)', borderRadius: 10, height: 5, overflow: 'hidden' }}>
             <div style={{
               height: '100%', borderRadius: 10, width: `${porcentaje}%`,
-              background: completo
-                ? 'linear-gradient(90deg, #1D9E75, #4AE8A2)'
-                : 'linear-gradient(90deg, #4A90FF, #7B5EA7)',
+              background: completo ? '#4AE8A2' : 'rgba(255,255,255,0.85)',
               transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
-              boxShadow: porcentaje > 0 ? '0 0 12px rgba(74,144,255,0.45)' : 'none',
             }} />
+          </div>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between',
+            fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 9,
+          }}>
+            <span>
+              {completo ? 'Todo pagado' : `faltan ${fmt(totalGeneral - totalPagado)}`}
+            </span>
+            <span>{itemsPagados} de {items.length}</span>
           </div>
         </div>
       </div>
 
-      {/* ── SECCIONES ──────────────────────────────────────────────────────── */}
-      <div style={{ padding: '14px 14px 0' }}>
-        {ORDEN.map(cat => (
-          <div key={cat}>
-            <Seccion
-              categoria={cat}
-              items={porCategoria.get(cat)!}
-              checked={checked}
-              onToggle={toggle}
-              colapsada={colapsadas.has(cat)}
-              onToggleColapso={() => toggleColapso(cat)}
-            />
-            {/* El resumen de deudas vive junto a su propia sección */}
-            {cat === 'deuda' && <ResumenDeudas />}
-          </div>
-        ))}
+      {/* ── CHECKLIST: una sola hoja ───────────────────────────────────────── */}
+      <div style={{ padding: '16px 14px 0' }}>
+        <div style={{
+          background: '#fff', borderRadius: 20, overflow: 'hidden',
+          boxShadow: '0 1px 10px rgba(16,24,40,0.05)',
+        }}>
+          {categoriasVisibles.map((cat, i) => (
+            <div key={cat}>
+              <Seccion
+                categoria={cat}
+                items={porCategoria.get(cat)!}
+                checked={checked}
+                onToggle={toggle}
+                colapsada={colapsadas.has(cat)}
+                onToggleColapso={() => toggleColapso(cat)}
+                primera={i === 0}
+              />
+              {/* El contexto de las deudas, pegado a su propia sección */}
+              {cat === 'deuda' && <ResumenDeudas deudas={deudas} />}
+            </div>
+          ))}
+          {/* Si no hay deudas, la invitación va al final de la hoja */}
+          {!categoriasVisibles.includes('deuda') && <ResumenDeudas deudas={deudas} />}
+        </div>
 
-        {/* Resumen financiero: referencia, no acción. Plegado por defecto. */}
+        {/* Resumen financiero: consulta, no acción */}
         <button
           onClick={() => setVerResumen(v => !v)}
           style={{
-            width: '100%', background: '#fff', border: 'none', borderRadius: 18,
-            padding: '15px 16px', marginBottom: 10, cursor: 'pointer',
-            boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
-            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            width: '100%', background: 'none', border: 'none',
+            padding: '16px 4px', marginTop: 4, cursor: 'pointer',
+            display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6,
+            color: '#8A9099', fontSize: 12,
           }}
         >
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 15 }}>📊</span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#333' }}>Resumen financiero</span>
-          </span>
+          {verResumen ? 'Ocultar resumen financiero' : 'Ver resumen financiero'}
           <span style={{
-            fontSize: 12, color: '#bbb', display: 'inline-block',
-            transform: verResumen ? 'rotate(0deg)' : 'rotate(-90deg)',
+            fontSize: 9, display: 'inline-block',
+            transform: verResumen ? 'rotate(180deg)' : 'rotate(0deg)',
             transition: 'transform 0.2s',
           }}>▼</span>
         </button>

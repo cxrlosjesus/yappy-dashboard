@@ -267,10 +267,14 @@ botón de `/compras`.
 
 Es la parte con más lógica del proyecto y vive casi toda en `PagosFijosClient.tsx`.
 
-**Estructura de la vista** (rediseñada): barra compacta fija que aparece al bajar (`scrolled`)
+**Estructura de la vista**: barra compacta fija que aparece al bajar (`scrolled`)
 · header oscuro con **un solo número protagonista** ("en mano ahora") y el progreso en dinero y
-en conteo · las 6 secciones plegables · el resumen de deudas justo después de su sección ·
-`ResumenFinanciero` detrás de un botón, plegado por defecto · toast · chat.
+en conteo · **una sola hoja blanca** con las secciones separadas por hairlines (nada de una tarjeta
+por sección) · el resumen de deudas como fila delgada dentro de esa hoja ·
+`ResumenFinanciero` detrás de un enlace de texto, plegado por defecto · toast · chat.
+
+En cada fila **el emoji es la casilla**: al marcar se vuelve un círculo verde con ✓, y la nota
+desaparece. Evita dos columnas de iconos por fila.
 
 Detalles de interacción: `cargo_bancario` arranca plegada (son centavos automáticos), y una
 sección **se pliega sola al completarla** — solo en ese momento, para no pelear con el usuario
