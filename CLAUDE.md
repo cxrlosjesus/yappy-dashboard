@@ -265,7 +265,16 @@ botón de `/compras`.
 
 ## 8. Dominio: quincenas y pagos fijos
 
-Es la parte con más lógica del proyecto y vive casi toda en `PagosFijosClient.tsx` (~936 líneas).
+Es la parte con más lógica del proyecto y vive casi toda en `PagosFijosClient.tsx`.
+
+**Estructura de la vista** (rediseñada): barra compacta fija que aparece al bajar (`scrolled`)
+· header oscuro con **un solo número protagonista** ("en mano ahora") y el progreso en dinero y
+en conteo · las 6 secciones plegables · el resumen de deudas justo después de su sección ·
+`ResumenFinanciero` detrás de un botón, plegado por defecto · toast · chat.
+
+Detalles de interacción: `cargo_bancario` arranca plegada (son centavos automáticos), y una
+sección **se pliega sola al completarla** — solo en ese momento, para no pelear con el usuario
+si la vuelve a abrir.
 
 **Las quincenas caen el 12 y el 26** de cada mes:
 

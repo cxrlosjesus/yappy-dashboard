@@ -36,7 +36,7 @@ export default function ResumenDeudas() {
   // Sin deudas: invitación discreta
   if (deudas.length === 0) {
     return (
-      <div style={{ padding: '4px 14px 0' }}>
+      <div style={{ marginBottom: 10 }}>
         <Link href="/deudas" style={{ textDecoration: 'none' }}>
           <div style={{
             background: '#fff', borderRadius: 18, padding: '14px 16px',
@@ -64,7 +64,7 @@ export default function ResumenDeudas() {
     : '—'
 
   return (
-    <div style={{ padding: '4px 14px 0' }}>
+    <div style={{ marginBottom: 10 }}>
       <Link href="/deudas" style={{ textDecoration: 'none' }}>
         <div style={{
           background: '#fff', borderRadius: 18, padding: '15px 16px',
