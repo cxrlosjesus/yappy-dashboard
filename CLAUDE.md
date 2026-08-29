@@ -363,8 +363,14 @@ Toda la matemática vive en **`lib/deudas-calc.ts`** (puro, sin React ni I/O):
   (la deuda que termina más tarde) y `algunaSinFin`.
 - `ordenarEstrategia()` ordena por avalancha (mayor tasa) o bola de nieve (menor saldo).
 
-En la UI: `DeudasClient` lista, edita y proyecta; el simulador de "¿y si abono más?" recalcula
-con `extra` y compara contra la proyección base. `ResumenDeudas` es la tarjeta compacta que
+En la UI: `DeudasClient` lista, edita y proyecta; el simulador **"¿y si abono de una?"** toma un
+monto libre (con atajos de $25/$50/$100/$200), lo descuenta del saldo vía el 4º parámetro
+`abonoUnico` de `proyectarDeuda`, y compara contra la proyección base: saldo antes → después,
+meses que te adelantas e intereses que te ahorras. El cronograma de abajo refleja esa misma
+simulación. Un botón abre el modal de "Registrar abono" **precargado con ese monto**, así que
+simular y abonar de verdad son dos toques. Casos que cubre: el abono salda la deuda completa
+(`meses: 0`), el abono no alcanza y la deuda sigue sin bajar, y el inverso — una deuda que
+`nuncaTermina` y que con el abono sí queda pagable. `ResumenDeudas` es la tarjeta compacta que
 aparece dentro de `/recurrentes` y enlaza aquí.
 
 **Las deudas SÍ entran en el checklist quincenal**, en su propia sección `deuda`: cada una

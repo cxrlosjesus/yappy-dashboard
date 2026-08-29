@@ -50,7 +50,7 @@ const TIPOS: DeudaTipo[] = ['tarjeta', 'prestamo', 'personal', 'otro']
 
 const EMOJIS_DEUDA = ['💳','🏦','🚗','🏠','🎓','📱','💻','🛋️','🩺','🤝','📄','✈️','🛠️','💸']
 
-const EXTRAS = [0, 25, 50, 100, 200]
+const ATAJOS_ABONO = [25, 50, 100, 200]
 
 // ── Formulario deuda ───────────────────────────────────────────────────────────
 
@@ -293,12 +293,13 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
 
 // ── Modal: registrar abono ─────────────────────────────────────────────────────
 
-function ModalAbono({ deuda, onGuardar, onCerrar }: {
+function ModalAbono({ deuda, montoInicial, onGuardar, onCerrar }: {
   deuda: Deuda
+  montoInicial?: number
   onGuardar: (monto: number, fecha: string) => void
   onCerrar: () => void
 }) {
-  const [monto, setMonto] = useState(String(deuda.pago_mensual))
+  const [monto, setMonto] = useState(String(montoInicial && montoInicial > 0 ? montoInicial : deuda.pago_mensual))
   const [fecha, setFecha] = useState(hoyISO())
 
   const montoNum   = parseFloat(monto) || 0
@@ -369,24 +370,31 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onEliminar }: {
   deuda: Deuda
   onCerrar: () => void
   onEditar: () => void
-  onAbonar: () => void
+  onAbonar: (monto?: number) => void
   onEliminar: () => void
 }) {
-  const [extra, setExtra] = useState(0)
+  const [abono, setAbono] = useState('')
   const [verTodo, setVerTodo] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
 
-  const base  = useMemo(() => proyectarDeuda(deuda, 0), [deuda])
-  const conEx = useMemo(() => proyectarDeuda(deuda, extra), [deuda, extra])
+  // Al registrar un abono el saldo baja y la simulación anterior deja de aplicar.
+  useEffect(() => { setAbono('') }, [deuda.saldo])
+
+  const abonoNum      = Math.max(parseFloat(abono) || 0, 0)
+  const abonoAplicado = Math.min(abonoNum, deuda.saldo)
+  const saldoDespues  = Math.max(Math.round((deuda.saldo - abonoAplicado) * 100) / 100, 0)
+
+  const base     = useMemo(() => proyectarDeuda(deuda, 0), [deuda])
+  const conAbono = useMemo(() => proyectarDeuda(deuda, 0, undefined, abonoAplicado), [deuda, abonoAplicado])
 
   const original = deuda.monto_original && deuda.monto_original > 0 ? deuda.monto_original : deuda.saldo
   const pagado   = Math.max(original - deuda.saldo, 0)
   const pct      = original > 0 ? Math.min((pagado / original) * 100, 100) : 0
 
-  const mesesAhorrados   = base.nuncaTermina || conEx.nuncaTermina ? 0 : base.meses - conEx.meses
-  const interesAhorrado  = base.nuncaTermina || conEx.nuncaTermina ? 0 : base.totalIntereses - conEx.totalIntereses
+  const mesesAhorrados   = base.nuncaTermina || conAbono.nuncaTermina ? 0 : base.meses - conAbono.meses
+  const interesAhorrado  = base.nuncaTermina || conAbono.nuncaTermina ? 0 : base.totalIntereses - conAbono.totalIntereses
 
-  const cuotas = verTodo ? conEx.cronograma : conEx.cronograma.slice(0, 6)
+  const cuotas = verTodo ? conAbono.cronograma : conAbono.cronograma.slice(0, 6)
   const color  = TIPO_CONFIG[deuda.tipo].color
 
   return (
@@ -479,58 +487,131 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onEliminar }: {
             </div>
           )}
 
-          {/* Simulador de abono extra */}
+          {/* Simulador: abono de una sola vez */}
           <div style={{ background: '#fff', borderRadius: 18, padding: '16px', marginBottom: 10, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
-            <div style={{ fontSize: 11, color: '#888', fontWeight: 600, marginBottom: 10 }}>¿Y SI ABONO MÁS?</div>
-            <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
-              {EXTRAS.map(e => (
+            <div style={{ fontSize: 11, color: '#888', fontWeight: 600, marginBottom: 10 }}>¿Y SI ABONO DE UNA?</div>
+
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              border: '1.5px solid #E8E8E8', borderRadius: 12, padding: '10px 14px', marginBottom: 10,
+            }}>
+              <span style={{ fontSize: 18, fontWeight: 700, color: '#bbb' }}>$</span>
+              <input
+                type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00"
+                value={abono}
+                onChange={e => setAbono(e.target.value)}
+                style={{
+                  flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent',
+                  fontSize: 20, fontWeight: 800, color: '#111', fontVariantNumeric: 'tabular-nums',
+                }}
+              />
+              {abonoNum > 0 && (
                 <button
-                  key={e}
-                  onClick={() => setExtra(e)}
+                  onClick={() => setAbono('')}
+                  style={{ background: 'none', border: 'none', color: '#bbb', fontSize: 15, cursor: 'pointer', padding: 0 }}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+              {ATAJOS_ABONO.map(a => (
+                <button
+                  key={a}
+                  onClick={() => setAbono(String(a))}
                   style={{
                     flex: 1, padding: '9px 4px', borderRadius: 10, border: '1.5px solid',
-                    borderColor: extra === e ? '#1A1A2E' : '#E8E8E8',
-                    background: extra === e ? '#1A1A2E' : '#fff',
-                    color: extra === e ? '#fff' : '#555',
+                    borderColor: abonoNum === a ? '#1A1A2E' : '#E8E8E8',
+                    background: abonoNum === a ? '#1A1A2E' : '#fff',
+                    color: abonoNum === a ? '#fff' : '#555',
                     fontSize: 11, fontWeight: 700, cursor: 'pointer',
                   }}
                 >
-                  {e === 0 ? 'Igual' : `+$${e}`}
+                  ${a}
                 </button>
               ))}
             </div>
 
-            {conEx.nuncaTermina ? (
-              <div style={{ fontSize: 12, color: '#991B1B' }}>Aún con ese extra la deuda no se paga.</div>
-            ) : extra === 0 ? (
-              <div style={{ fontSize: 12, color: '#888' }}>
-                Toca un extra para ver cuánto te adelantarías pagando {fmt(deuda.pago_mensual + 25)} o más.
+            {abonoNum <= 0 ? (
+              <div style={{ fontSize: 12, color: '#888', lineHeight: 1.5 }}>
+                Escribe cuánto abonarías de una sola vez y te digo cuánto te adelanta.
               </div>
             ) : (
-              <div style={{ background: '#E8F8F2', borderRadius: 12, padding: '12px 14px' }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#1D9E75', marginBottom: 4 }}>
-                  Terminas en {fmtMes(conEx.fechaFin)}
+              <>
+                <div style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  background: '#F7F8FA', borderRadius: 12, padding: '10px 14px', marginBottom: 10,
+                }}>
+                  <span style={{ fontSize: 12, color: '#666' }}>Saldo</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ color: '#999', fontWeight: 500 }}>{fmt(deuda.saldo)}</span>
+                    <span style={{ color: '#bbb', margin: '0 6px' }}>→</span>
+                    <span style={{ color: saldoDespues === 0 ? '#1D9E75' : '#111' }}>{fmt(saldoDespues)}</span>
+                  </span>
                 </div>
-                <div style={{ fontSize: 11, color: '#3B7A63', lineHeight: 1.5 }}>
-                  Pagando {fmt(deuda.pago_mensual + extra)} al mes acabas{' '}
-                  <b>{mesesAhorrados} {mesesAhorrados === 1 ? 'mes' : 'meses'} antes</b>
-                  {interesAhorrado > 0.01 ? <> y te ahorras <b>{fmt(interesAhorrado)}</b> en intereses</> : null}.
-                </div>
-              </div>
+
+                {saldoDespues === 0 ? (
+                  <div style={{ background: '#E8F8F2', borderRadius: 12, padding: '12px 14px' }}>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: '#1D9E75', marginBottom: 4 }}>🎉 La saldas completa</div>
+                    <div style={{ fontSize: 11, color: '#3B7A63', lineHeight: 1.5 }}>
+                      Con {fmt(abonoAplicado)} cubres todo lo que queda
+                      {interesAhorrado > 0.01 ? <> y te ahorras <b>{fmt(interesAhorrado)}</b> en intereses</> : null}.
+                    </div>
+                  </div>
+                ) : conAbono.nuncaTermina ? (
+                  <div style={{ fontSize: 12, color: '#991B1B', lineHeight: 1.5 }}>
+                    Aún con ese abono la deuda no baja: la cuota de {fmt(deuda.pago_mensual)} sigue
+                    sin cubrir los intereses de {fmt(conAbono.interesPrimerMes)} al mes.
+                  </div>
+                ) : base.nuncaTermina ? (
+                  <div style={{ background: '#E8F8F2', borderRadius: 12, padding: '12px 14px' }}>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: '#1D9E75', marginBottom: 4 }}>Con eso sí se paga</div>
+                    <div style={{ fontSize: 11, color: '#3B7A63', lineHeight: 1.5 }}>
+                      Bajando el saldo a {fmt(saldoDespues)} la cuota vuelve a cubrir los intereses:
+                      terminas en <b>{fmtMes(conAbono.fechaFin)}</b> ({fmtDuracion(conAbono.meses)}).
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ background: '#E8F8F2', borderRadius: 12, padding: '12px 14px' }}>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: '#1D9E75', marginBottom: 4 }}>
+                      Terminas en {fmtMes(conAbono.fechaFin)}
+                    </div>
+                    <div style={{ fontSize: 11, color: '#3B7A63', lineHeight: 1.5 }}>
+                      Abonando {fmt(abonoAplicado)} de una{' '}
+                      {mesesAhorrados > 0
+                        ? <>acabas <b>{mesesAhorrados} {mesesAhorrados === 1 ? 'mes' : 'meses'} antes</b></>
+                        : <>no te quitas ningún mes</>}
+                      {interesAhorrado > 0.01 ? <> y te ahorras <b>{fmt(interesAhorrado)}</b> en intereses</> : null}.
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  onClick={() => onAbonar(abonoAplicado)}
+                  style={{
+                    width: '100%', marginTop: 10, padding: '12px', borderRadius: 12,
+                    border: '1.5px solid #1D9E75', background: '#fff', color: '#1D9E75',
+                    fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  }}
+                >
+                  💸 Registrar este abono
+                </button>
+              </>
             )}
           </div>
 
           {/* Cronograma */}
-          {conEx.cronograma.length > 0 && (
+          {conAbono.cronograma.length > 0 && (
             <div style={{ background: '#fff', borderRadius: 18, padding: '16px', marginBottom: 10, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <span style={{ fontSize: 11, color: '#888', fontWeight: 600 }}>CRONOGRAMA</span>
-                {conEx.cronograma.length > 6 && (
+                {conAbono.cronograma.length > 6 && (
                   <button
                     onClick={() => setVerTodo(v => !v)}
                     style={{ background: 'none', border: 'none', color: '#0057FF', fontSize: 11, fontWeight: 600, cursor: 'pointer', padding: 0 }}
                   >
-                    {verTodo ? 'Ver menos' : `Ver los ${conEx.cronograma.length}`}
+                    {verTodo ? 'Ver menos' : `Ver los ${conAbono.cronograma.length}`}
                   </button>
                 )}
               </div>
@@ -574,7 +655,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onEliminar }: {
 
           {/* Acciones */}
           <button
-            onClick={onAbonar}
+            onClick={() => onAbonar()}
             style={{
               width: '100%', padding: '14px', borderRadius: 14, border: 'none',
               background: '#1D9E75', color: '#fff', fontSize: 14, fontWeight: 700,
@@ -685,6 +766,7 @@ export default function DeudasClient() {
   const [mostrarForm, setMostrarForm] = useState(false)
   const [deudaEditar, setDeudaEditar] = useState<Deuda | undefined>(undefined)
   const [abonando, setAbonando]     = useState<string | null>(null)
+  const [abonoSugerido, setAbonoSugerido] = useState<number | undefined>(undefined)
   const [estrategia, setEstrategia] = useState<'avalancha' | 'bola_nieve' | null>(null)
 
   // Cargar de localStorage
@@ -737,6 +819,7 @@ export default function DeudasClient() {
         }
       : d))
     setAbonando(null)
+    setAbonoSugerido(undefined)
   }
 
   const porcentajeIngreso = INGRESO_QUINCENAL > 0
@@ -940,7 +1023,7 @@ export default function DeudasClient() {
           deuda={deudaDetalle}
           onCerrar={() => setDetalle(null)}
           onEditar={() => { setDeudaEditar(deudaDetalle); setMostrarForm(true) }}
-          onAbonar={() => setAbonando(deudaDetalle.id)}
+          onAbonar={monto => { setAbonoSugerido(monto); setAbonando(deudaDetalle.id) }}
           onEliminar={() => eliminarDeuda(deudaDetalle.id)}
         />
       )}
@@ -956,8 +1039,9 @@ export default function DeudasClient() {
       {deudaAbono && (
         <ModalAbono
           deuda={deudaAbono}
+          montoInicial={abonoSugerido}
           onGuardar={(monto, fecha) => registrarAbono(deudaAbono.id, monto, fecha)}
-          onCerrar={() => setAbonando(null)}
+          onCerrar={() => { setAbonando(null); setAbonoSugerido(undefined) }}
         />
       )}
     </div>

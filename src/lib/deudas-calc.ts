@@ -102,8 +102,12 @@ export function calcularProyeccion(
   }
 }
 
-export function proyectarDeuda(d: Deuda, extra = 0, desde?: Date): ProyeccionDeuda {
-  return calcularProyeccion(d.saldo, d.pago_mensual, d.tasa_anual, {
+// `extra` es plata de más en cada cuota; `abonoUnico` es un pago de una sola vez
+// que se descuenta del saldo antes de amortizar — para simular "¿y si abono $200
+// de una?". Si el abono cubre todo el saldo la proyección sale vacía (0 meses).
+export function proyectarDeuda(d: Deuda, extra = 0, desde?: Date, abonoUnico = 0): ProyeccionDeuda {
+  const saldo = Math.max(redondear(d.saldo - abonoUnico), 0)
+  return calcularProyeccion(saldo, d.pago_mensual, d.tasa_anual, {
     desde,
     ...(d.dia_pago ? { diaPago: d.dia_pago } : {}),
     extra,
