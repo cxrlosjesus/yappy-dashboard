@@ -366,14 +366,17 @@ function ModalAbono({ deuda, montoInicial, onGuardar, onCerrar }: {
 
 // ── Detalle de una deuda ───────────────────────────────────────────────────────
 
-function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onEliminar }: {
+function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onEliminar }: {
   deuda: Deuda
   onCerrar: () => void
   onEditar: () => void
   onAbonar: (monto?: number) => void
+  onAjustarSaldo: (saldo: number) => void
   onEliminar: () => void
 }) {
   const [abono, setAbono] = useState('')
+  const [editSaldo, setEditSaldo]   = useState(false)
+  const [saldoDraft, setSaldoDraft] = useState('')
   const [verTodo, setVerTodo] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
 
@@ -383,6 +386,17 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onEliminar }: {
   const abonoNum      = Math.max(parseFloat(abono) || 0, 0)
   const abonoAplicado = Math.min(abonoNum, deuda.saldo)
   const saldoDespues  = Math.max(Math.round((deuda.saldo - abonoAplicado) * 100) / 100, 0)
+
+  function abrirEditSaldo() {
+    setSaldoDraft(String(deuda.saldo))
+    setEditSaldo(true)
+  }
+
+  function guardarSaldo() {
+    const n = parseFloat(saldoDraft)
+    if (!isNaN(n) && n >= 0) onAjustarSaldo(Math.round(n * 100) / 100)
+    setEditSaldo(false)
+  }
 
   const base     = useMemo(() => proyectarDeuda(deuda, 0), [deuda])
   const conAbono = useMemo(() => proyectarDeuda(deuda, 0, undefined, abonoAplicado), [deuda, abonoAplicado])
@@ -428,8 +442,72 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onEliminar }: {
           </div>
 
           <div style={{ marginTop: 18 }}>
-            <div style={{ fontSize: 10, opacity: 0.45, fontWeight: 700, letterSpacing: 1 }}>SALDO PENDIENTE</div>
-            <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: -1, marginTop: 2 }}>{fmt(deuda.saldo)}</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 10, opacity: 0.45, fontWeight: 700, letterSpacing: 1 }}>SALDO PENDIENTE</span>
+              {!editSaldo && (
+                <button
+                  onClick={abrirEditSaldo}
+                  style={{
+                    background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: 8,
+                    color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: 600,
+                    padding: '4px 10px', cursor: 'pointer',
+                  }}
+                >
+                  ✏️ Corregir
+                </button>
+              )}
+            </div>
+
+            {editSaldo ? (
+              <div style={{ marginTop: 4 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontSize: 26, fontWeight: 900, opacity: 0.4 }}>$</span>
+                  <input
+                    type="number" min="0" step="0.01" inputMode="decimal" autoFocus
+                    value={saldoDraft}
+                    onChange={e => setSaldoDraft(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') guardarSaldo()
+                      if (e.key === 'Escape') setEditSaldo(false)
+                    }}
+                    style={{
+                      flex: 1, minWidth: 0, background: 'transparent', color: '#fff',
+                      border: 'none', borderBottom: '2px solid rgba(255,255,255,0.35)',
+                      outline: 'none', fontSize: 30, fontWeight: 900, letterSpacing: -1,
+                      padding: '0 0 2px', fontVariantNumeric: 'tabular-nums',
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                  <button
+                    onClick={guardarSaldo}
+                    style={{
+                      flex: 1, padding: '9px', borderRadius: 10, border: 'none',
+                      background: '#1D9E75', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                    }}
+                  >
+                    Guardar
+                  </button>
+                  <button
+                    onClick={() => setEditSaldo(false)}
+                    style={{
+                      flex: 1, padding: '9px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.25)',
+                      background: 'transparent', color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+                <div style={{ fontSize: 10, opacity: 0.45, marginTop: 8, lineHeight: 1.4 }}>
+                  Para cuadrar con lo que dice el banco. Si lo que hiciste fue pagar,
+                  usa mejor “Registrar abono”.
+                </div>
+              </div>
+            ) : (
+              <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: -1, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
+                {fmt(deuda.saldo)}
+              </div>
+            )}
           </div>
 
           {/* Progreso */}
@@ -642,12 +720,19 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onEliminar }: {
           {deuda.abonos.length > 0 && (
             <div style={{ background: '#fff', borderRadius: 18, padding: '16px', marginBottom: 10, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
               <div style={{ fontSize: 11, color: '#888', fontWeight: 600, marginBottom: 10 }}>
-                ABONOS REGISTRADOS ({deuda.abonos.length})
+                ABONOS Y AJUSTES ({deuda.abonos.length})
               </div>
               {[...deuda.abonos].reverse().slice(0, 8).map((a, i) => (
                 <div key={`${a.fecha}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '0.5px solid #F5F5F5', fontSize: 12 }}>
-                  <span style={{ color: '#666' }}>{fmtFecha(new Date(a.fecha + 'T12:00:00'))}</span>
-                  <span style={{ fontWeight: 700, color: '#1D9E75' }}>−{fmt(a.monto)}</span>
+                  <span style={{ color: '#666' }}>
+                    {fmtFecha(new Date(a.fecha + 'T12:00:00'))}
+                    {a.tipo === 'ajuste' && (
+                      <span style={{ color: '#aaa', fontSize: 11, marginLeft: 6 }}>ajuste</span>
+                    )}
+                  </span>
+                  <span style={{ fontWeight: 700, color: a.monto >= 0 ? '#1D9E75' : '#E53935', fontVariantNumeric: 'tabular-nums' }}>
+                    {a.monto >= 0 ? '−' : '+'}{fmt(Math.abs(a.monto))}
+                  </span>
                 </div>
               ))}
             </div>
@@ -810,12 +895,23 @@ export default function DeudasClient() {
     setDetalle(null)
   }
 
+  // Corregir el saldo a mano (cuadrar con el banco). Queda anotado como ajuste
+  // para que el número no cambie sin dejar rastro.
+  function ajustarSaldo(id: string, nuevo: number) {
+    setDeudas(prev => prev.map(d => {
+      if (d.id !== id) return d
+      const delta = Math.round((d.saldo - nuevo) * 100) / 100
+      if (delta === 0) return d
+      return { ...d, saldo: nuevo, abonos: [...d.abonos, { fecha: hoyISO(), monto: delta, tipo: 'ajuste' as const }] }
+    }))
+  }
+
   function registrarAbono(id: string, monto: number, fecha: string) {
     setDeudas(prev => prev.map(d => d.id === id
       ? {
           ...d,
           saldo: Math.max(Math.round((d.saldo - monto) * 100) / 100, 0),
-          abonos: [...d.abonos, { fecha, monto }],
+          abonos: [...d.abonos, { fecha, monto, tipo: 'abono' as const }],
         }
       : d))
     setAbonando(null)
@@ -1024,6 +1120,7 @@ export default function DeudasClient() {
           onCerrar={() => setDetalle(null)}
           onEditar={() => { setDeudaEditar(deudaDetalle); setMostrarForm(true) }}
           onAbonar={monto => { setAbonoSugerido(monto); setAbonando(deudaDetalle.id) }}
+          onAjustarSaldo={saldo => ajustarSaldo(deudaDetalle.id, saldo)}
           onEliminar={() => eliminarDeuda(deudaDetalle.id)}
         />
       )}

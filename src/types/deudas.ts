@@ -2,7 +2,8 @@ export type DeudaTipo = 'tarjeta' | 'prestamo' | 'personal' | 'otro'
 
 export interface AbonoDeuda {
   fecha: string   // YYYY-MM-DD
-  monto: number
+  monto: number   // cuánto bajó el saldo; negativo = el saldo subió (solo en ajustes)
+  tipo?: 'abono' | 'ajuste'   // ausente = 'abono' (registros viejos)
 }
 
 export interface Deuda {

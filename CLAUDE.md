@@ -370,8 +370,16 @@ meses que te adelantas e intereses que te ahorras. El cronograma de abajo reflej
 simulación. Un botón abre el modal de "Registrar abono" **precargado con ese monto**, así que
 simular y abonar de verdad son dos toques. Casos que cubre: el abono salda la deuda completa
 (`meses: 0`), el abono no alcanza y la deuda sigue sin bajar, y el inverso — una deuda que
-`nuncaTermina` y que con el abono sí queda pagable. `ResumenDeudas` es la tarjeta compacta que
-aparece dentro de `/recurrentes` y enlaza aquí.
+`nuncaTermina` y que con el abono sí queda pagable.
+
+El **saldo se corrige en línea** desde la cabecera del detalle (botón "✏️ Corregir"), sin abrir
+el formulario completo — es para cuadrar con lo que dice el banco, no para registrar un pago.
+Todo cambio queda anotado en `abonos` como `{ tipo: 'ajuste' }` con el delta aplicado, así que
+el saldo nunca se mueve sin dejar rastro. `AbonoDeuda.monto` es **cuánto bajó el saldo**:
+negativo significa que subió, y solo pasa en ajustes (el historial lo pinta en rojo con `+`).
+`tipo` es opcional porque los registros viejos no lo traen — ausente equivale a `'abono'`.
+
+`ResumenDeudas` es la tarjeta compacta que aparece dentro de `/recurrentes` y enlaza aquí.
 
 **Las deudas SÍ entran en el checklist quincenal**, en su propia sección `deuda`: cada una
 aporta la mitad de su cuota mensual (o el prorrateo por `dia_pago`, igual que una suscripción)
