@@ -38,19 +38,43 @@ function HojaAjustes({ config, onGuardar, onCerrar }: {
 }) {
   const [d1, setD1] = useState(String(config.dias_quincena[0]))
   const [d2, setD2] = useState(String(config.dias_quincena[1]))
-  const [ingreso, setIngreso] = useState(String(config.ingreso_quincenal))
+  const [i1, setI1] = useState(String(config.ingresos[0]))
+  const [i2, setI2] = useState(String(config.ingresos[1]))
 
-  const dias    = normalizarDias(parseInt(d1) || 0, parseInt(d2) || 0)
-  const monto   = parseFloat(ingreso)
-  const valido  = !isNaN(monto) && monto >= 0
+  const dias   = normalizarDias(parseInt(d1) || 0, parseInt(d2) || 0)
+  const m1     = parseFloat(i1)
+  const m2     = parseFloat(i2)
+  const valido = !isNaN(m1) && m1 >= 0 && !isNaN(m2) && m2 >= 0
+  const mes    = valido ? m1 + m2 : 0
 
-  const campo = {
-    width: '100%', border: `1.5px solid ${C.linea}`, borderRadius: 10,
-    padding: '11px 12px', fontSize: 15, fontWeight: 700, outline: 'none',
+  // Los montos siguen a los días: si se invierten al normalizar, el ingreso
+  // tiene que viajar con su día, no quedarse en la posición del formulario.
+  const invertido = (parseInt(d1) || 0) > (parseInt(d2) || 0)
+  const ingresos: [number, number] = invertido ? [m2, m1] : [m1, m2]
+
+  const campoDia = {
+    width: 62, border: `1.5px solid ${C.linea}`, borderRadius: 10,
+    padding: '11px 10px', fontSize: 15, fontWeight: 700, outline: 'none',
     boxSizing: 'border-box' as const, background: C.hoja, color: C.ink1,
-    ...CIFRAS,
+    textAlign: 'center' as const, ...CIFRAS,
   }
-  const etiqueta = { fontSize: 11, color: C.inkHead, fontWeight: 600, marginBottom: 6 } as const
+  const campoMonto = {
+    flex: 1, minWidth: 0, border: `1.5px solid ${C.linea}`, borderRadius: 10,
+    padding: '11px 12px', fontSize: 15, fontWeight: 700, outline: 'none',
+    boxSizing: 'border-box' as const, background: C.hoja, color: C.ink1, ...CIFRAS,
+  }
+  const etiqueta = { fontSize: 11, color: C.inkHead, fontWeight: 600, marginBottom: 8 } as const
+
+  const fila = (dia: string, setDia: (v: string) => void, monto: string, setMonto: (v: string) => void) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+      <span style={{ fontSize: 12, color: C.ink3, width: 26 }}>día</span>
+      <input type="number" min="1" max="31" inputMode="numeric" value={dia}
+             onChange={e => setDia(e.target.value)} style={campoDia} />
+      <span style={{ fontSize: 15, fontWeight: 700, color: C.chevron }}>$</span>
+      <input type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={monto}
+             onChange={e => setMonto(e.target.value)} style={campoMonto} />
+    </div>
+  )
 
   return (
     <>
@@ -60,6 +84,7 @@ function HojaAjustes({ config, onGuardar, onCerrar }: {
         width: '100%', maxWidth: 480, background: C.hoja,
         borderRadius: '20px 20px 0 0', padding: '20px 20px 34px',
         zIndex: 400, boxShadow: '0 -4px 30px rgba(10,16,36,0.18)',
+        maxHeight: '92vh', overflowY: 'auto',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <span style={{ fontSize: 16, fontWeight: 800, color: C.ink1 }}>Ajustes</span>
@@ -68,30 +93,30 @@ function HojaAjustes({ config, onGuardar, onCerrar }: {
           </button>
         </div>
 
-        <div style={etiqueta}>DÍAS EN QUE TE PAGAN</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-          <input type="number" min="1" max="31" inputMode="numeric" value={d1}
-                 onChange={e => setD1(e.target.value)} style={campo} />
-          <span style={{ color: C.ink3, fontSize: 13 }}>y</span>
-          <input type="number" min="1" max="31" inputMode="numeric" value={d2}
-                 onChange={e => setD2(e.target.value)} style={campo} />
-        </div>
-        <div style={{ fontSize: 11, color: C.ink3, lineHeight: 1.5, marginBottom: 18 }}>
-          Las dos quincenas caerán el {dias[0]} y el {dias[1]} de cada mes. En los meses
-          más cortos se recorta al último día. De esto dependen el prorrateo de las
-          suscripciones y las fechas del checklist.
+        <div style={etiqueta}>CUÁNDO Y CUÁNTO TE PAGAN</div>
+        {fila(d1, setD1, i1, setI1)}
+        {fila(d2, setD2, i2, setI2)}
+
+        <div style={{
+          display: 'flex', justifyContent: 'space-between',
+          background: C.canvas, borderRadius: 10, padding: '10px 13px', marginTop: 12,
+        }}>
+          <span style={{ fontSize: 12, color: C.ink2 }}>Al mes</span>
+          <span style={{ fontSize: 13, fontWeight: 800, color: C.ink1, ...CIFRAS }}>
+            ${mes.toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </span>
         </div>
 
-        <div style={etiqueta}>CUÁNTO ENTRA POR QUINCENA ($)</div>
-        <input type="number" min="0" step="0.01" inputMode="decimal" value={ingreso}
-               onChange={e => setIngreso(e.target.value)} style={{ ...campo, marginBottom: 8 }} />
-        <div style={{ fontSize: 11, color: C.ink3, lineHeight: 1.5, marginBottom: 22 }}>
-          Es la base del “en mano” del checklist y del porcentaje que se llevan
-          las deudas.
+        <div style={{ fontSize: 11, color: C.ink3, lineHeight: 1.55, margin: '10px 0 22px' }}>
+          Las quincenas caerán el {dias[0]} y el {dias[1]} de cada mes, cada una con
+          su propio monto — no tienen que ser iguales. En los meses más cortos la
+          fecha se recorta al último día. De esto dependen el “en mano” del
+          checklist, el prorrateo de las suscripciones y el porcentaje que se
+          llevan las deudas.
         </div>
 
         <button
-          onClick={() => { if (valido) onGuardar({ dias_quincena: dias, ingreso_quincenal: monto }) }}
+          onClick={() => { if (valido) onGuardar({ dias_quincena: dias, ingresos }) }}
           disabled={!valido}
           style={{
             width: '100%', padding: '13px', borderRadius: 12, border: 'none',

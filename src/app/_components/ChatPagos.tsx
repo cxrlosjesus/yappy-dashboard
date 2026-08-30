@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import type { PagoFijo } from '@/types/pagos-fijos'
 import { C } from '@/lib/colores'
 import { Icono } from './Iconos'
-import { leerConfig } from '@/lib/config'
+
 
 interface Mensaje {
   rol: 'user' | 'assistant'
@@ -60,9 +60,10 @@ interface Props {
   quincenaLabel: string
   totalQuincena: number
   checkedIds: string[]
+  ingresoQuincenal: number
 }
 
-export default function ChatPagos({ pagos, quincenaLabel, totalQuincena, checkedIds }: Props) {
+export default function ChatPagos({ pagos, quincenaLabel, totalQuincena, checkedIds, ingresoQuincenal }: Props) {
   const [abierto, setAbierto] = useState(false)
   const [mensajes, setMensajes] = useState<Mensaje[]>([])
   const [input, setInput] = useState('')
@@ -103,7 +104,7 @@ export default function ChatPagos({ pagos, quincenaLabel, totalQuincena, checked
           quincenaLabel,
           totalQuincena,
           checkedIds,
-          ingresoQuincenal: leerConfig().ingreso_quincenal,
+          ingresoQuincenal,
         }),
       })
 

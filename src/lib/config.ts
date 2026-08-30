@@ -7,14 +7,14 @@
 
 export interface Config {
   dias_quincena: [number, number]   // días del mes en que te pagan
-  ingreso_quincenal: number         // cuánto entra en cada quincena
+  ingresos: [number, number]        // cuánto entra en cada una, en ese mismo orden
 }
 
 // El ingreso arranca en 0 a propósito: no hay un valor por defecto honesto
 // para alguien que abre la app por primera vez. Se pone en Ajustes.
 export const CONFIG_DEFAULT: Config = {
   dias_quincena: [12, 26],
-  ingreso_quincenal: 0,
+  ingresos: [0, 0],
 }
 
 export const STORAGE_CONFIG = 'config_app'
@@ -29,19 +29,33 @@ export function normalizarDias(a: number, b: number): [number, number] {
   return x <= y ? [x, y] : [y, x]
 }
 
+function numeroValido(n: unknown): n is number {
+  return typeof n === 'number' && isFinite(n) && n >= 0
+}
+
 export function leerConfig(): Config {
   if (typeof window === 'undefined') return CONFIG_DEFAULT
   try {
     const crudo = localStorage.getItem(STORAGE_CONFIG)
     if (!crudo) return CONFIG_DEFAULT
-    const c = JSON.parse(crudo) as Partial<Config>
+    const c = JSON.parse(crudo) as Record<string, unknown>
+
     const dias = Array.isArray(c.dias_quincena) && c.dias_quincena.length === 2
-      ? normalizarDias(c.dias_quincena[0], c.dias_quincena[1])
+      ? normalizarDias(Number(c.dias_quincena[0]), Number(c.dias_quincena[1]))
       : CONFIG_DEFAULT.dias_quincena
-    const ingreso = typeof c.ingreso_quincenal === 'number' && c.ingreso_quincenal >= 0
-      ? c.ingreso_quincenal
-      : CONFIG_DEFAULT.ingreso_quincenal
-    return { dias_quincena: dias, ingreso_quincenal: ingreso }
+
+    // Migración: antes era un solo `ingreso_quincenal` para las dos quincenas.
+    // Se reparte igual en ambas y a partir de ahí cada una se edita aparte.
+    let ingresos: [number, number] = CONFIG_DEFAULT.ingresos
+    if (Array.isArray(c.ingresos) && c.ingresos.length === 2) {
+      const a = Number(c.ingresos[0])
+      const b = Number(c.ingresos[1])
+      ingresos = [numeroValido(a) ? a : 0, numeroValido(b) ? b : 0]
+    } else if (numeroValido(c.ingreso_quincenal)) {
+      ingresos = [c.ingreso_quincenal, c.ingreso_quincenal]
+    }
+
+    return { dias_quincena: dias, ingresos }
   } catch {
     return CONFIG_DEFAULT
   }
@@ -54,4 +68,17 @@ export function guardarConfig(c: Config): void {
     // hace `deudas_lista`.
     window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_CONFIG }))
   } catch {}
+}
+
+// Cuál de los dos ingresos toca en una quincena concreta. Se compara contra el
+// primer día YA RECORTADO al mes, porque en febrero una quincena el 30 cae el
+// 28 y si no, no coincidiría con ninguno.
+export function ingresoDeQuincena(config: Config, quincena: Date): number {
+  const ultimoDia = new Date(quincena.getFullYear(), quincena.getMonth() + 1, 0).getDate()
+  const primero = Math.min(config.dias_quincena[0], ultimoDia)
+  return quincena.getDate() === primero ? config.ingresos[0] : config.ingresos[1]
+}
+
+export function ingresoMensual(config: Config): number {
+  return config.ingresos[0] + config.ingresos[1]
 }

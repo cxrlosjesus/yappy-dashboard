@@ -7,7 +7,7 @@ import type { Deuda } from '@/types/deudas'
 import type { CuentaAhorro } from '@/types/ahorros'
 import { cuotasDeudasQuincena } from '@/lib/deudas-calc'
 import { getNextQuincena, getAllocacion, type DiasQuincena } from '@/lib/quincenas'
-import { leerConfig, CONFIG_DEFAULT, type Config } from '@/lib/config'
+import { leerConfig, ingresoDeQuincena, CONFIG_DEFAULT, type Config } from '@/lib/config'
 
 import { INICIO } from '@/lib/modulos'
 import { Icono, ICONOS_PAGOS } from './Iconos'
@@ -629,9 +629,9 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
     return () => window.removeEventListener('storage', alCambiar)
   }, [])
   const dias = config.dias_quincena
-  const ingresoQuincenal = config.ingreso_quincenal
 
   const quincenaDate = useMemo(() => getNextQuincena(new Date(), dias), [dias])
+  const ingresoQuincenal = ingresoDeQuincena(config, quincenaDate)
   const quincenaId   = `${quincenaDate.getFullYear()}-${quincenaDate.getMonth() + 1}-${quincenaDate.getDate()}`
   const storageKey   = `checklist_${quincenaId}`
   const quincenaLabel = `${quincenaDate.getDate()} ${MESES[quincenaDate.getMonth()]} ${quincenaDate.getFullYear()}`
@@ -1122,6 +1122,7 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
             quincenaLabel={quincenaLabel}
             totalQuincena={totalGeneral}
             checkedIds={Array.from(checked)}
+            ingresoQuincenal={ingresoQuincenal}
           /> */}
     </div>
   )

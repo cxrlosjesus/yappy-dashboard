@@ -361,11 +361,13 @@ pagado y cuánto le queda "en mano"), colapsar secciones, y entrar a modo edici�
 editar o borrar pagos — incluyendo **gastos temporales** con `quincenas_restantes`, que se
 decrementan solos al cambiar de quincena y desaparecen al llegar a 0.
 
-**Ingreso quincenal:** también sale de Ajustes (`config_app.ingreso_quincenal`, por defecto
-`859.99`). Lo leen `PagosFijosClient` y `DeudasClient`; `ChatPagos` se lo **manda al servidor**
-en el cuerpo del POST, porque `/api/chat-pagos` no puede leer `localStorage`. La constante
-`INGRESO_QUINCENAL` de `pagos-fijos-data.ts` se eliminó. `finanzas-data.ts` todavía tiene su
-propio `860`, pero ese módulo está apagado.
+**Ingreso por quincena:** cada quincena tiene **su propio monto** (`config.ingresos`, emparejado
+por índice con `dias_quincena`). No tienen que ser iguales — se cobra 285 el 12 y 300 el 26, por
+decir algo. `ingresoDeQuincena(config, fecha)` resuelve cuál toca comparando contra el primer día
+**ya recortado al mes**, porque en febrero una quincena el 30 cae el 28 y si no, no coincidiría.
+`ingresoMensual(config)` suma las dos y es lo que usa `/deudas` para el porcentaje. `leerConfig()`
+migra el `ingreso_quincenal` viejo repartiéndolo igual en ambas. `ChatPagos` lo recibe por props y
+lo manda en el POST, porque `/api/chat-pagos` no puede leer `localStorage`.
 
 ### Estado en `localStorage`
 
@@ -423,6 +425,13 @@ negativo significa que subió, y solo pasa en ajustes (el historial lo pinta en 
 `tipo` es opcional porque los registros viejos no lo traen — ausente equivale a `'abono'`.
 
 `ResumenDeudas` es la tarjeta compacta que aparece dentro de `/recurrentes` y enlaza aquí.
+
+Una deuda puede ser **mensual o quincenal** (`Deuda.frecuencia`, ausente = mensual).
+`pago_mensual` **siempre guarda el total del mes**, aunque se pague quincenal: toda la
+amortización trabaja en meses. El formulario captura lo que la persona paga de verdad y lo
+duplica al guardar; `cuota(d)` hace el camino inverso para mostrarlo. Una deuda quincenal
+**no se prorratea por `dia_pago`** —cae en las dos quincenas por definición, no hay un cobro
+único que anticipar.
 
 **Las deudas SÍ entran en el checklist quincenal**, en su propia sección `deuda`: cada una
 aporta la mitad de su cuota mensual (o el prorrateo por `dia_pago`, igual que una suscripción)

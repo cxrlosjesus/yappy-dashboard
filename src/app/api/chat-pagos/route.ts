@@ -1,6 +1,6 @@
 import Groq from 'groq-sdk'
 import type { PagoFijo } from '@/types/pagos-fijos'
-import { CONFIG_DEFAULT } from '@/lib/config'
+
 
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
@@ -61,7 +61,7 @@ ${pendientes.length > 0 ? pendientes.map(formatPago).join('\n') : '  (todos paga
 export async function POST(req: Request) {
   const body: ChatRequest = await req.json()
   const { message, pagos, quincenaLabel, totalQuincena, checkedIds, ingresoQuincenal } = body
-  const INGRESO = typeof ingresoQuincenal === 'number' && ingresoQuincenal > 0 ? ingresoQuincenal : CONFIG_DEFAULT.ingreso_quincenal
+  const INGRESO = typeof ingresoQuincenal === 'number' && ingresoQuincenal > 0 ? ingresoQuincenal : 0
 
   if (!message?.trim()) {
     return new Response('Mensaje requerido', { status: 400 })

@@ -205,9 +205,14 @@ export function cuotasDeudasQuincena(
   for (const d of deudas) {
     if (d.saldo <= 0) continue
 
-    const alloc = d.dia_pago
-      ? getAllocacion(d.dia_pago, d.pago_mensual, quincenaDate, dias)
-      : { amount: d.pago_mensual / 2 }
+    // Una deuda quincenal se paga en las dos quincenas, así que aporta la
+    // mitad del mes en cada una y no se prorratea por `dia_pago`: no hay un
+    // cobro único que anticipar, ya cae en la quincena.
+    const alloc = d.frecuencia === 'quincenal'
+      ? { amount: d.pago_mensual / 2 }
+      : d.dia_pago
+        ? getAllocacion(d.dia_pago, d.pago_mensual, quincenaDate, dias)
+        : { amount: d.pago_mensual / 2 }
     if (!alloc) continue
 
     // Nunca pedir más de lo que queda por pagar

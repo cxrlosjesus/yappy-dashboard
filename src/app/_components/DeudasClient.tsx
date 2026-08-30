@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState, useEffect, useMemo } from 'react'
 import type { Deuda, DeudaTipo } from '@/types/deudas'
 import { proyectarDeuda, resumenDeudas, ordenarEstrategia, type ProyeccionDeuda } from '@/lib/deudas-calc'
-import { leerConfig, CONFIG_DEFAULT, type Config } from '@/lib/config'
+import { leerConfig, ingresoMensual, CONFIG_DEFAULT, type Config } from '@/lib/config'
 import { INICIO } from '@/lib/modulos'
 import { C, CIFRAS } from '@/lib/colores'
 import { Icono, ICONOS_DEUDAS } from './Iconos'
@@ -55,6 +55,14 @@ const TIPOS: DeudaTipo[] = ['tarjeta', 'prestamo', 'personal', 'otro']
 
 const ATAJOS_ABONO = [25, 50, 100, 200]
 
+// `pago_mensual` siempre guarda el total del mes. Esto devuelve lo que la
+// persona paga de verdad cada vez, para no enseñarle un número que no reconoce.
+function cuota(d: Deuda): { monto: number; cada: string; corto: string } {
+  return d.frecuencia === 'quincenal'
+    ? { monto: d.pago_mensual / 2, cada: 'por quincena', corto: '/quincena' }
+    : { monto: d.pago_mensual,     cada: 'al mes',       corto: '/mes' }
+}
+
 // ── Formulario deuda ───────────────────────────────────────────────────────────
 
 interface FormDeuda {
@@ -63,6 +71,7 @@ interface FormDeuda {
   tipo: DeudaTipo
   saldo: string
   pago_mensual: string
+  frecuencia: 'mensual' | 'quincenal'
   tasa_anual: string
   monto_original: string
   dia_pago: string
@@ -79,7 +88,12 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
     emoji:          deudaEditar?.emoji ?? 'tarjeta',
     tipo:           deudaEditar?.tipo ?? 'tarjeta',
     saldo:          deudaEditar ? String(deudaEditar.saldo) : '',
-    pago_mensual:   deudaEditar ? String(deudaEditar.pago_mensual) : '',
+    // Se muestra lo que el usuario paga de verdad: si es quincenal, la mitad
+    // del mes. Internamente `pago_mensual` siempre guarda el total mensual.
+    pago_mensual:   deudaEditar
+      ? String(deudaEditar.frecuencia === 'quincenal' ? deudaEditar.pago_mensual / 2 : deudaEditar.pago_mensual)
+      : '',
+    frecuencia:     deudaEditar?.frecuencia ?? 'mensual',
     tasa_anual:     deudaEditar?.tasa_anual ? String(deudaEditar.tasa_anual) : '',
     monto_original: deudaEditar?.monto_original ? String(deudaEditar.monto_original) : '',
     dia_pago:       deudaEditar?.dia_pago ? String(deudaEditar.dia_pago) : '',
@@ -88,7 +102,10 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
   const [showEmojis, setShowEmojis] = useState(false)
 
   const saldoNum = parseFloat(form.saldo) || 0
-  const pagoNum  = parseFloat(form.pago_mensual) || 0
+  const pagoCapturado = parseFloat(form.pago_mensual) || 0
+  // Todo el cálculo (amortización, resumen, cronograma) trabaja en meses, así
+  // que una cuota quincenal se guarda duplicada.
+  const pagoNum  = form.frecuencia === 'quincenal' ? pagoCapturado * 2 : pagoCapturado
   const tasaNum  = parseFloat(form.tasa_anual) || 0
   const valido   = form.nombre.trim() !== '' && saldoNum > 0 && pagoNum > 0
 
@@ -98,6 +115,7 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
     return proyectarDeuda({
       id: 'preview', nombre: '', emoji: '', tipo: form.tipo,
       saldo: saldoNum, pago_mensual: pagoNum, tasa_anual: tasaNum,
+      frecuencia: form.frecuencia,
       ...(form.dia_pago ? { dia_pago: parseInt(form.dia_pago) } : {}),
       creada: hoyISO(), abonos: [],
     })
@@ -114,6 +132,7 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
       tipo: form.tipo,
       saldo: saldoNum,
       pago_mensual: pagoNum,
+      frecuencia: form.frecuencia,
       tasa_anual: tasaNum,
       ...(originalNum > 0 ? { monto_original: originalNum } : {}),
       ...(diaNum >= 1 && diaNum <= 31 ? { dia_pago: diaNum } : {}),
@@ -208,11 +227,43 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
               placeholder="1500.00" style={inputStyle} />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={labelStyle}>PAGO MENSUAL ($)</div>
+            <div style={labelStyle}>
+              {form.frecuencia === 'quincenal' ? 'PAGO POR QUINCENA ($)' : 'PAGO MENSUAL ($)'}
+            </div>
             <input type="number" min="0" step="0.01" value={form.pago_mensual}
               onChange={e => setForm(f => ({ ...f, pago_mensual: e.target.value }))}
               placeholder="100.00" style={inputStyle} />
           </div>
+        </div>
+
+        {/* Cada cuánto se paga */}
+        <div style={{ marginBottom: 14 }}>
+          <div style={labelStyle}>CADA CUÁNTO LO PAGAS</div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {([
+              { v: 'mensual'  as const, label: 'Al mes' },
+              { v: 'quincenal' as const, label: 'Por quincena' },
+            ]).map(({ v, label }) => (
+              <button
+                key={v}
+                onClick={() => setForm(f => ({ ...f, frecuencia: v }))}
+                style={{
+                  flex: 1, padding: '10px', borderRadius: 10, border: '1.5px solid',
+                  borderColor: form.frecuencia === v ? C.acento : C.linea,
+                  background: form.frecuencia === v ? C.acento : C.hoja,
+                  color: form.frecuencia === v ? C.onDark : C.ink2,
+                  fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {form.frecuencia === 'quincenal' && pagoCapturado > 0 && (
+            <div style={{ fontSize: 11, color: C.ink3, marginTop: 7 }}>
+              Son {fmt(pagoCapturado * 2)} al mes. Aparece en las dos quincenas del checklist.
+            </div>
+          )}
         </div>
 
         {/* Tasa + día de pago */}
@@ -302,7 +353,7 @@ function ModalAbono({ deuda, montoInicial, onGuardar, onCerrar }: {
   onGuardar: (monto: number, fecha: string) => void
   onCerrar: () => void
 }) {
-  const [monto, setMonto] = useState(String(montoInicial && montoInicial > 0 ? montoInicial : deuda.pago_mensual))
+  const [monto, setMonto] = useState(String(montoInicial && montoInicial > 0 ? montoInicial : cuota(deuda).monto))
   const [fecha, setFecha] = useState(hoyISO())
 
   const montoNum   = parseFloat(monto) || 0
@@ -441,6 +492,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
                 <div style={{ fontSize: 17, fontWeight: 800, color: C.ink1 }}>{deuda.nombre}</div>
                 <div style={{ fontSize: 11, color: C.inkHead, marginTop: 2 }}>
                   {TIPO_CONFIG[deuda.tipo].label}
+                  {deuda.frecuencia === 'quincenal' ? ' · quincenal' : ''}
                   {deuda.acreedor ? ` · ${deuda.acreedor}` : ''}
                   {deuda.tasa_anual > 0 ? ` · ${deuda.tasa_anual}% anual` : ' · sin interés'}
                 </div>
@@ -543,7 +595,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
               padding: '13px 15px', marginBottom: 10, fontSize: 12, color: '#991B1B', lineHeight: 1.5,
             }}>
               <b>Esta deuda no baja.</b> El interés del primer mes es {fmt(base.interesPrimerMes)} y
-              estás abonando {fmt(deuda.pago_mensual)}. Necesitas pagar más que el interés para
+              estás abonando {fmt(cuota(deuda).monto)} {cuota(deuda).cada}. Necesitas pagar más que el interés para
               que el saldo empiece a bajar.
             </div>
           )}
@@ -552,7 +604,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
           {!base.nuncaTermina && (
             <div style={{ background: '#fff', borderRadius: 18, padding: '16px', marginBottom: 10, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
               <div style={{ fontSize: 11, color: '#888', fontWeight: 600, marginBottom: 10 }}>
-                SI SIGUES PAGANDO {fmt(deuda.pago_mensual)} AL MES
+                SI SIGUES PAGANDO {fmt(cuota(deuda).monto)} {cuota(deuda).cada.toUpperCase()}
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 14 }}>
                 <span style={{ fontSize: 24, fontWeight: 900, color, letterSpacing: -0.5 }}>{fmtMes(base.fechaFin)}</span>
@@ -648,7 +700,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
                   </div>
                 ) : conAbono.nuncaTermina ? (
                   <div style={{ fontSize: 12, color: '#991B1B', lineHeight: 1.5 }}>
-                    Aún con ese abono la deuda no baja: la cuota de {fmt(deuda.pago_mensual)} sigue
+                    Aún con ese abono la deuda no baja: la cuota de {fmt(cuota(deuda).monto)} {cuota(deuda).cada} sigue
                     sin cubrir los intereses de {fmt(conAbono.interesPrimerMes)} al mes.
                   </div>
                 ) : base.nuncaTermina ? (
@@ -814,7 +866,7 @@ function DeudaCard({ deuda, onClick }: { deuda: Deuda; onClick: () => void }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: '#111' }}>{deuda.nombre}</div>
           <div style={{ fontSize: 11, color: '#aaa', marginTop: 2 }}>
-            {fmt(deuda.pago_mensual)}/mes
+            {fmt(cuota(deuda).monto)}{cuota(deuda).corto}
             {deuda.tasa_anual > 0 ? ` · ${deuda.tasa_anual}%` : ''}
             {deuda.dia_pago ? ` · día ${deuda.dia_pago}` : ''}
           </div>
@@ -929,8 +981,9 @@ export default function DeudasClient() {
     setAbonoSugerido(undefined)
   }
 
-  const porcentajeIngreso = config.ingreso_quincenal > 0
-    ? (resumen.totalMensual / (config.ingreso_quincenal * 2)) * 100
+  const mensual = ingresoMensual(config)
+  const porcentajeIngreso = mensual > 0
+    ? (resumen.totalMensual / mensual) * 100
     : 0
 
   return (
