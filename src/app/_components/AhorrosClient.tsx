@@ -109,7 +109,7 @@ function ModalCuenta({ cuentaEditar, bancosExistentes, onGuardar, onCerrar }: {
               {ICONOS_AHORROS.map(e => (
                 <button key={e} onClick={() => { setEmoji(e); setVerEmojis(false) }}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: emoji === e ? C.ink1 : C.ink3, background: emoji === e ? C.linea : C.relleno, border: 'none', borderRadius: 9, padding: '8px', cursor: 'pointer' }}>
-                  {e}
+                  <Icono nombre={e} size={20} />
                 </button>
               ))}
             </div>

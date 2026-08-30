@@ -99,7 +99,11 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
     dia_pago:       deudaEditar?.dia_pago ? String(deudaEditar.dia_pago) : '',
     acreedor:       deudaEditar?.acreedor ?? '',
   })
-  const [showEmojis, setShowEmojis] = useState(false)
+  // Si la deuda ya trae datos opcionales, la sección abre sola: esconderle a
+  // alguien un campo que él mismo llenó es peor que mostrar uno de más.
+  const [masDetalles, setMasDetalles] = useState(
+    Boolean(deudaEditar?.dia_pago || deudaEditar?.monto_original || deudaEditar?.acreedor)
+  )
 
   const saldoNum = parseFloat(form.saldo) || 0
   const pagoCapturado = parseFloat(form.pago_mensual) || 0
@@ -143,203 +147,252 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
     onGuardar(nueva)
   }
 
-  const labelStyle = { fontSize: 11, color: '#888', marginBottom: 6, fontWeight: 600 } as const
+  // 16px en los inputs no es capricho: por debajo de eso Safari en iPhone hace
+  // zoom al enfocar el campo y descuadra la hoja.
+  const labelStyle = { fontSize: 11, color: C.inkHead, marginBottom: 7, fontWeight: 600 } as const
   const inputStyle = {
-    width: '100%', border: '1.5px solid #E8E8E8', borderRadius: 10,
-    padding: '10px 12px', fontSize: 14, outline: 'none', boxSizing: 'border-box' as const,
+    width: '100%', border: `1.5px solid ${C.linea}`, borderRadius: 12,
+    padding: '13px 14px', fontSize: 16, outline: 'none',
+    boxSizing: 'border-box' as const, background: C.hoja, color: C.ink1,
   }
+  const ayuda = { fontSize: 11, color: C.ink3, marginTop: 5 } as const
+  const grupo = { marginBottom: 18 } as const
 
   return (
     <>
-      <div onClick={onCerrar} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 300 }} />
+      <div onClick={onCerrar} style={{ position: 'fixed', inset: 0, background: 'rgba(10,16,36,0.35)', zIndex: 300 }} />
       <div style={{
         position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
-        width: '100%', maxWidth: 480, background: '#fff',
-        borderRadius: '20px 20px 0 0', padding: '20px 20px 36px',
-        zIndex: 400, boxShadow: '0 -4px 30px rgba(0,0,0,0.15)',
-        maxHeight: '92vh', overflowY: 'auto',
+        width: '100%', maxWidth: 480, background: C.hoja,
+        borderRadius: '20px 20px 0 0',
+        zIndex: 400, boxShadow: '0 -4px 30px rgba(10,16,36,0.18)',
+        // La hoja es una columna: cabecera y botón fijos, y solo el medio
+        // rueda. En un celular el botón de guardar quedaba al fondo de todo.
+        maxHeight: '90dvh', display: 'flex', flexDirection: 'column',
       }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <span style={{ fontSize: 16, fontWeight: 700 }}>{deudaEditar ? 'Editar deuda' : 'Nueva deuda'}</span>
-          <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}><Icono nombre="cerrar" size={17} /></button>
+        {/* Cabecera fija */}
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          padding: '18px 20px 14px', borderBottom: `1px solid ${C.linea}`, flexShrink: 0,
+        }}>
+          <span style={{ fontSize: 17, fontWeight: 800, color: C.ink1 }}>
+            {deudaEditar ? 'Editar deuda' : 'Nueva deuda'}
+          </span>
+          <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}>
+            <Icono nombre="cerrar" size={18} />
+          </button>
         </div>
 
-        {/* Emoji */}
-        <div style={{ marginBottom: 14 }}>
-          <div style={labelStyle}>EMOJI</div>
-          <button
-            onClick={() => setShowEmojis(v => !v)}
-            style={{ fontSize: 28, background: '#F5F5F7', border: 'none', borderRadius: 12, padding: '8px 14px', cursor: 'pointer' }}
-          >
-            <Icono nombre={form.emoji} size={22} />
-          </button>
-          {showEmojis && (
-            <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {ICONOS_DEUDAS.map(e => (
-                <button key={e} onClick={() => { setForm(f => ({ ...f, emoji: e })); setShowEmojis(false) }}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: form.emoji === e ? C.ink1 : C.ink3, background: form.emoji === e ? C.linea : C.relleno, border: 'none', borderRadius: 9, padding: '8px', cursor: 'pointer' }}>
-                  {e}
+        {/* Cuerpo con scroll */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '18px 20px 8px' }}>
+
+          <div style={grupo}>
+            <div style={labelStyle}>NOMBRE</div>
+            <input
+              value={form.nombre}
+              onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))}
+              placeholder="Ej: Tarjeta Banco General"
+              style={inputStyle}
+            />
+          </div>
+
+          <div style={grupo}>
+            <div style={labelStyle}>ICONO</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+              {ICONOS_DEUDAS.map(ic => (
+                <button
+                  key={ic}
+                  onClick={() => setForm(f => ({ ...f, emoji: ic }))}
+                  aria-label={ic}
+                  style={{
+                    width: 44, height: 44, borderRadius: 12, cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    border: '1.5px solid',
+                    borderColor: form.emoji === ic ? C.acento : 'transparent',
+                    background: form.emoji === ic ? C.canvas : C.relleno,
+                    color: form.emoji === ic ? C.ink1 : C.ink3,
+                  }}
+                >
+                  <Icono nombre={ic} size={20} />
                 </button>
               ))}
             </div>
-          )}
-        </div>
-
-        {/* Nombre */}
-        <div style={{ marginBottom: 14 }}>
-          <div style={labelStyle}>NOMBRE</div>
-          <input
-            value={form.nombre}
-            onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))}
-            placeholder="Ej: Tarjeta Banco General, Carro..."
-            style={inputStyle}
-          />
-        </div>
-
-        {/* Tipo */}
-        <div style={{ marginBottom: 14 }}>
-          <div style={labelStyle}>TIPO</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-            {TIPOS.map(t => (
-              <button
-                key={t}
-                onClick={() => setForm(f => ({ ...f, tipo: t }))}
-                style={{
-                  padding: '8px', borderRadius: 8, border: '1.5px solid',
-                  borderColor: form.tipo === t ? TIPO_CONFIG[t].color : '#E8E8E8',
-                  background: form.tipo === t ? TIPO_CONFIG[t].color + '15' : '#fff',
-                  color: form.tipo === t ? TIPO_CONFIG[t].color : '#555',
-                  fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                }}
-              >
-                {TIPO_CONFIG[t].label}
-              </button>
-            ))}
           </div>
-        </div>
 
-        {/* Saldo + pago mensual */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-          <div style={{ flex: 1 }}>
-            <div style={labelStyle}>SALDO ACTUAL ($)</div>
-            <input type="number" min="0" step="0.01" value={form.saldo}
-              onChange={e => setForm(f => ({ ...f, saldo: e.target.value }))}
-              placeholder="1500.00" style={inputStyle} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={labelStyle}>
-              {form.frecuencia === 'quincenal' ? 'PAGO POR QUINCENA ($)' : 'PAGO MENSUAL ($)'}
+          <div style={grupo}>
+            <div style={labelStyle}>TIPO</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              {TIPOS.map(t => (
+                <button
+                  key={t}
+                  onClick={() => setForm(f => ({ ...f, tipo: t }))}
+                  style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                    padding: '12px 8px', borderRadius: 12, border: '1.5px solid',
+                    borderColor: form.tipo === t ? C.acento : C.linea,
+                    background: form.tipo === t ? C.canvas : C.hoja,
+                    color: form.tipo === t ? C.ink1 : C.ink2,
+                    fontSize: 13, fontWeight: form.tipo === t ? 700 : 600, cursor: 'pointer',
+                  }}
+                >
+                  <span style={{
+                    width: 8, height: 8, borderRadius: '50%',
+                    background: TIPO_CONFIG[t].color, flexShrink: 0,
+                  }} />
+                  {TIPO_CONFIG[t].label}
+                </button>
+              ))}
             </div>
-            <input type="number" min="0" step="0.01" value={form.pago_mensual}
-              onChange={e => setForm(f => ({ ...f, pago_mensual: e.target.value }))}
-              placeholder="100.00" style={inputStyle} />
           </div>
-        </div>
 
-        {/* Cada cuánto se paga */}
-        <div style={{ marginBottom: 14 }}>
-          <div style={labelStyle}>CADA CUÁNTO LO PAGAS</div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {([
-              { v: 'mensual'  as const, label: 'Al mes' },
-              { v: 'quincenal' as const, label: 'Por quincena' },
-            ]).map(({ v, label }) => (
-              <button
-                key={v}
-                onClick={() => setForm(f => ({ ...f, frecuencia: v }))}
-                style={{
-                  flex: 1, padding: '10px', borderRadius: 10, border: '1.5px solid',
-                  borderColor: form.frecuencia === v ? C.acento : C.linea,
-                  background: form.frecuencia === v ? C.acento : C.hoja,
-                  color: form.frecuencia === v ? C.onDark : C.ink2,
-                  fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {form.frecuencia === 'quincenal' && pagoCapturado > 0 && (
-            <div style={{ fontSize: 11, color: C.ink3, marginTop: 7 }}>
-              Son {fmt(pagoCapturado * 2)} al mes. Aparece en las dos quincenas del checklist.
+          <div style={{ display: 'flex', gap: 10, ...grupo }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={labelStyle}>SALDO ACTUAL</div>
+              <input type="number" min="0" step="0.01" inputMode="decimal" value={form.saldo}
+                onChange={e => setForm(f => ({ ...f, saldo: e.target.value }))}
+                placeholder="1500.00" style={inputStyle} />
             </div>
-          )}
-        </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={labelStyle}>{form.frecuencia === 'quincenal' ? 'POR QUINCENA' : 'PAGO AL MES'}</div>
+              <input type="number" min="0" step="0.01" inputMode="decimal" value={form.pago_mensual}
+                onChange={e => setForm(f => ({ ...f, pago_mensual: e.target.value }))}
+                placeholder="100.00" style={inputStyle} />
+            </div>
+          </div>
 
-        {/* Tasa + día de pago */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-          <div style={{ flex: 1 }}>
-            <div style={labelStyle}>INTERÉS ANUAL (%)</div>
-            <input type="number" min="0" step="0.01" value={form.tasa_anual}
-              onChange={e => setForm(f => ({ ...f, tasa_anual: e.target.value }))}
-              placeholder="0" style={inputStyle} />
-            <div style={{ fontSize: 10, color: '#aaa', marginTop: 3 }}>0 si no cobra interés</div>
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={labelStyle}>DÍA DE PAGO</div>
-            <input type="number" min="1" max="31" value={form.dia_pago}
-              onChange={e => setForm(f => ({ ...f, dia_pago: e.target.value }))}
-              placeholder="Ej: 15" style={inputStyle} />
-            <div style={{ fontSize: 10, color: '#aaa', marginTop: 3 }}>Opcional</div>
-          </div>
-        </div>
-
-        {/* Monto original + acreedor */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          <div style={{ flex: 1 }}>
-            <div style={labelStyle}>MONTO ORIGINAL ($)</div>
-            <input type="number" min="0" step="0.01" value={form.monto_original}
-              onChange={e => setForm(f => ({ ...f, monto_original: e.target.value }))}
-              placeholder="Opcional" style={inputStyle} />
-            <div style={{ fontSize: 10, color: '#aaa', marginTop: 3 }}>Para ver el progreso</div>
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={labelStyle}>ACREEDOR</div>
-            <input value={form.acreedor}
-              onChange={e => setForm(f => ({ ...f, acreedor: e.target.value }))}
-              placeholder="Opcional" style={inputStyle} />
-          </div>
-        </div>
-
-        {/* Vista previa de la proyección */}
-        {preview && (
-          <div style={{
-            background: preview.nuncaTermina ? '#FEE2E2' : '#F2F6FF',
-            border: `1px solid ${preview.nuncaTermina ? '#FCA5A5' : '#D6E2FF'}`,
-            borderRadius: 12, padding: '12px 14px', marginBottom: 16,
-          }}>
-            {preview.nuncaTermina ? (
-              <div style={{ fontSize: 12, color: '#991B1B', lineHeight: 1.5 }}>
-                Con {fmt(pagoNum)} al mes esta deuda <b>nunca se termina</b>: solo el interés del
-                primer mes es {fmt(preview.interesPrimerMes)}. Sube el abono.
+          <div style={grupo}>
+            <div style={labelStyle}>CADA CUÁNTO LO PAGAS</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {([
+                { v: 'mensual'   as const, label: 'Al mes' },
+                { v: 'quincenal' as const, label: 'Por quincena' },
+              ]).map(({ v, label }) => (
+                <button
+                  key={v}
+                  onClick={() => setForm(f => ({ ...f, frecuencia: v }))}
+                  style={{
+                    flex: 1, padding: '12px', borderRadius: 12, border: '1.5px solid',
+                    borderColor: form.frecuencia === v ? C.acento : C.linea,
+                    background: form.frecuencia === v ? C.acento : C.hoja,
+                    color: form.frecuencia === v ? C.onDark : C.ink2,
+                    fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {form.frecuencia === 'quincenal' && pagoCapturado > 0 && (
+              <div style={ayuda}>
+                Son {fmt(pagoCapturado * 2)} al mes. Aparece en las dos quincenas del checklist.
               </div>
-            ) : (
-              <>
-                <div style={{ fontSize: 11, color: '#666', marginBottom: 3 }}>Pagando {fmt(pagoNum)} al mes</div>
-                <div style={{ fontSize: 15, fontWeight: 800, color: '#0057FF' }}>
-                  Terminas en {fmtMes(preview.fechaFin)}
-                </div>
-                <div style={{ fontSize: 11, color: '#666', marginTop: 3 }}>
-                  {preview.meses} pagos · {fmtDuracion(preview.meses)}
-                  {preview.totalIntereses > 0 ? ` · ${fmt(preview.totalIntereses)} en intereses` : ''}
-                </div>
-              </>
             )}
           </div>
-        )}
 
-        <button
-          onClick={guardar}
-          disabled={!valido}
-          style={{
-            width: '100%', padding: '14px', borderRadius: 12, border: 'none',
-            background: valido ? '#1A1A2E' : '#E8E8E8',
-            color: valido ? '#fff' : '#aaa',
-            fontSize: 14, fontWeight: 700, cursor: valido ? 'pointer' : 'default',
-          }}
-        >
-          {deudaEditar ? 'Guardar cambios' : 'Agregar deuda'}
-        </button>
+          <div style={grupo}>
+            <div style={labelStyle}>INTERÉS ANUAL (%)</div>
+            <input type="number" min="0" step="0.01" inputMode="decimal" value={form.tasa_anual}
+              onChange={e => setForm(f => ({ ...f, tasa_anual: e.target.value }))}
+              placeholder="0" style={inputStyle} />
+            <div style={ayuda}>0 si no cobra interés</div>
+          </div>
+
+          {/* Lo opcional, plegado: la mayoría de las deudas no lo necesita y
+              tener nueve campos a la vez hacía la hoja imposible en celular. */}
+          <button
+            onClick={() => setMasDetalles(v => !v)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6, width: '100%',
+              background: 'none', border: 'none', padding: '4px 0 14px',
+              color: C.ink2, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+            }}
+          >
+            <span style={{
+              display: 'flex',
+              transform: masDetalles ? 'rotate(90deg)' : 'none',
+              transition: 'transform 0.18s ease',
+            }}>
+              <Icono nombre="chevron" size={14} />
+            </span>
+            Más detalles (opcional)
+          </button>
+
+          {masDetalles && (
+            <>
+              <div style={grupo}>
+                <div style={labelStyle}>DÍA DE PAGO</div>
+                <input type="number" min="1" max="31" inputMode="numeric" value={form.dia_pago}
+                  onChange={e => setForm(f => ({ ...f, dia_pago: e.target.value }))}
+                  placeholder="Ej: 15" style={inputStyle} />
+                <div style={ayuda}>Para saber en qué quincena apartar la cuota</div>
+              </div>
+
+              <div style={grupo}>
+                <div style={labelStyle}>MONTO ORIGINAL</div>
+                <input type="number" min="0" step="0.01" inputMode="decimal" value={form.monto_original}
+                  onChange={e => setForm(f => ({ ...f, monto_original: e.target.value }))}
+                  placeholder="Opcional" style={inputStyle} />
+                <div style={ayuda}>Para ver cuánto llevas pagado</div>
+              </div>
+
+              <div style={grupo}>
+                <div style={labelStyle}>ACREEDOR</div>
+                <input value={form.acreedor}
+                  onChange={e => setForm(f => ({ ...f, acreedor: e.target.value }))}
+                  placeholder="Banco o persona" style={inputStyle} />
+              </div>
+            </>
+          )}
+
+          {/* Vista previa de la proyección */}
+          {preview && (
+            <div style={{
+              background: preview.nuncaTermina ? '#FDECEC' : C.canvas,
+              border: `1px solid ${preview.nuncaTermina ? '#F3C9C7' : C.linea}`,
+              borderRadius: 14, padding: '13px 15px', marginBottom: 8,
+            }}>
+              {preview.nuncaTermina ? (
+                <div style={{ fontSize: 12, color: C.malText, lineHeight: 1.5 }}>
+                  Con {fmt(pagoNum)} al mes esta deuda <b>nunca se termina</b>: solo el interés
+                  del primer mes es {fmt(preview.interesPrimerMes)}. Sube el abono.
+                </div>
+              ) : (
+                <>
+                  <div style={{ fontSize: 11, color: C.inkHead, marginBottom: 3 }}>
+                    Pagando {fmt(pagoNum)} al mes
+                  </div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: C.ink1 }}>
+                    Terminas en {fmtMes(preview.fechaFin)}
+                  </div>
+                  <div style={{ fontSize: 11, color: C.ink3, marginTop: 3 }}>
+                    {preview.meses} pagos · {fmtDuracion(preview.meses)}
+                    {preview.totalIntereses > 0 ? ` · ${fmt(preview.totalIntereses)} en intereses` : ''}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Botón fijo: siempre alcanzable, sin rodar hasta el fondo */}
+        <div style={{
+          flexShrink: 0, padding: '12px 20px',
+          paddingBottom: 'calc(12px + env(safe-area-inset-bottom))',
+          borderTop: `1px solid ${C.linea}`, background: C.hoja,
+        }}>
+          <button
+            onClick={guardar}
+            disabled={!valido}
+            style={{
+              width: '100%', padding: '15px', borderRadius: 13, border: 'none',
+              background: valido ? C.acento : C.linea,
+              color: valido ? C.onDark : C.ink3,
+              fontSize: 15, fontWeight: 700, cursor: valido ? 'pointer' : 'default',
+            }}
+          >
+            {deudaEditar ? 'Guardar cambios' : 'Agregar deuda'}
+          </button>
+        </div>
       </div>
     </>
   )

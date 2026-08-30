@@ -187,7 +187,7 @@ function ModalNuevoPago({ onGuardar, onCerrar, pagoEditar }: {
               {ICONOS_PAGOS.map(e => (
                 <button key={e} onClick={() => { setForm(f => ({ ...f, emoji: e })); setShowEmojis(false) }}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: form.emoji === e ? C.ink1 : C.ink3, background: form.emoji === e ? C.linea : C.relleno, border: 'none', borderRadius: 9, padding: '8px', cursor: 'pointer' }}>
-                  {e}
+                  <Icono nombre={e} size={20} />
                 </button>
               ))}
             </div>
