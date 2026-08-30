@@ -181,19 +181,37 @@ usan los módulos activos (`/api/chat-pagos`, `/api/facturas`).
 
 ## 5. Autenticación
 
-Una contraseña, una cookie. No hay usuarios ni sesiones reales.
+**Las páginas de los tres módulos activos son públicas: no piden contraseña.** No guardan nada
+en el servidor —todo vive en el `localStorage` de cada navegador— así que cada quien ve lo suyo
+y no hay nada de nadie detrás de una clave. Eso permite que otra persona (la mamá del dueño)
+use la app abriendo el link, sin compartir credenciales.
 
-- `src/middleware.ts` intercepta **todo** salvo estáticos, y compara la cookie `session`
-  contra `process.env.AUTH_SECRET` literalmente. Si no coincide → redirect a `/login`.
-- `PUBLIC_PATHS = ['/login', '/api/auth/login', '/api/sync', '/api/gmail-sync']`.
-- Consecuencia importante: **los endpoints que no están en `PUBLIC_PATHS` no validan nada
-  por sí mismos** — `/api/sync-now`, `/api/sync-supermercado`, `/api/clasificaciones`,
-  `/api/upload-movimientos` dependen 100% del middleware. Si se agregan a `PUBLIC_PATHS`,
-  quedan abiertos.
-- Los que sí son públicos (`/api/sync`, `/api/gmail-sync`) traen su propia verificación por
-  header (`x-sync-secret` y `Authorization: Bearer`, ambos contra `AUTH_SECRET`).
+El resto sigue igual: una contraseña, una cookie, sin usuarios ni sesiones reales.
 
----
+- `src/middleware.ts` intercepta todo salvo estáticos. El orden importa:
+  1. `esPublica()` — login y los endpoints con verificación propia por header.
+  2. Módulo apagado → redirect a `INICIO` (antes de pedir sesión, para no mandar a login
+     por algo que ni está activo).
+  3. `esPaginaAbierta()` — `/`, `/recurrentes`, `/deudas`, `/ahorros` pasan sin sesión.
+     **Nunca deja pasar `/api/*`**, y esa guarda es deliberada.
+  4. Todo lo demás: cookie `session` contra `AUTH_SECRET`, o redirect a `/login`.
+- **`esPublica()` compara exacto o con `/` de por medio, no por prefijo.** Con `startsWith`
+  suelto, `/api/sync` dejaba públicos también `/api/sync-now` y `/api/sync-supermercado`
+  —que no validan nada por su cuenta y disparan una lectura de Gmail y una escritura en
+  Notion—. Era un agujero real; si alguien vuelve a tocar esto, que no lo reintroduzca.
+- Los endpoints que no están en `PUBLIC_PATHS` **no validan nada por sí mismos**
+  (`/api/transactions`, `/api/sync-now`, `/api/upload-movimientos`, `/api/chat-pagos`,
+  `/api/clasificaciones`…) y dependen 100% del middleware.
+- **Consecuencia de abrir las páginas:** el chat asesor está escondido en `PagosFijosClient`
+  (su endpoint sigue cerrado y gasta créditos de Groq), y `/recurrentes` dejó de leer las
+  facturas de Notion, así que ya no es `force-dynamic`.
+- **Las semillas se vaciaron.** `PAGOS_FIJOS` y `CUENTAS_AHORRO` son `[]`; las listas del
+  primer usuario quedaron como `PAGOS_EJEMPLO` / `CUENTAS_EJEMPLO` y solo se usan para migrar:
+  si el navegador no tiene la lista guardada **pero sí tiene claves `checklist_*`**, es alguien
+  que ya venía usando la app y se le restaura; uno nuevo arranca vacío. `ingreso_quincenal`
+  arranca en `0` por lo mismo — no hay valor por defecto honesto para un desconocido.
+
+Volver a poner contraseña es revertir `PAGINAS_ABIERTAS` a un `Set` vacío.
 
 ## 6. Bases de datos en Notion
 

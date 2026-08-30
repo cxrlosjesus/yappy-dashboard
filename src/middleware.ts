@@ -1,14 +1,48 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { moduloActivo, INICIO } from '@/lib/modulos'
+import { moduloActivo, INICIO, MODULOS_ACTIVOS } from '@/lib/modulos'
 
+// Rutas públicas de siempre: el login y los endpoints que traen su propia
+// verificación por header (`x-sync-secret`, `Authorization: Bearer`).
 const PUBLIC_PATHS = ['/login', '/api/auth/login', '/api/sync', '/api/gmail-sync']
+
+// Coincidencia exacta o con `/` de por medio, NO por prefijo suelto: con
+// `startsWith` a secas, `/api/sync` dejaba públicos también `/api/sync-now` y
+// `/api/sync-supermercado`, que no verifican nada por su cuenta y disparan una
+// lectura de Gmail y una escritura en Notion.
+function esPublica(pathname: string): boolean {
+  return PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'))
+}
+
+// Los módulos encendidos se abren SIN contraseña: no guardan nada en el
+// servidor, todo vive en el localStorage de cada navegador, así que cada quien
+// ve lo suyo y no hay nada de nadie que proteger detrás de una clave.
+//
+// Ojo con el alcance: esto abre PÁGINAS, nunca `/api/*`. Hay endpoints que no
+// validan nada por su cuenta (`/api/transactions`, `/api/sync-now`,
+// `/api/upload-movimientos`, `/api/chat-pagos`…) y dependen 100% del
+// middleware; si alguno se colara aquí quedaría abierto de par en par.
+const PAGINAS_ABIERTAS = new Set<string>([INICIO, ...MODULOS_ACTIVOS.map(m => m.ruta)])
+
+function esPaginaAbierta(pathname: string): boolean {
+  if (pathname.startsWith('/api/')) return false
+  return PAGINAS_ABIERTAS.has(pathname)
+}
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // Dejar pasar rutas públicas
-  if (PUBLIC_PATHS.some(p => pathname.startsWith(p))) {
+  if (esPublica(pathname)) {
+    return NextResponse.next()
+  }
+
+  // Módulo apagado: su página sigue en el repo pero no se sirve. Va antes de
+  // la sesión para que no mande a login por algo que ni siquiera está activo.
+  if (!pathname.startsWith('/api/') && !moduloActivo(pathname)) {
+    return NextResponse.redirect(new URL(INICIO, request.url))
+  }
+
+  if (esPaginaAbierta(pathname)) {
     return NextResponse.next()
   }
 
@@ -18,12 +52,6 @@ export function middleware(request: NextRequest) {
   if (!session || session !== secret) {
     const loginUrl = new URL('/login', request.url)
     return NextResponse.redirect(loginUrl)
-  }
-
-  // Módulo apagado en `lib/modulos.ts`: la página sigue en el repo pero no se
-  // sirve. Las APIs no se tocan, para no romper las que sí usan los activos.
-  if (!pathname.startsWith('/api/') && !moduloActivo(pathname)) {
-    return NextResponse.redirect(new URL(INICIO, request.url))
   }
 
   return NextResponse.next()

@@ -4,7 +4,7 @@ import type { CuentaAhorro } from '@/types/ahorros'
 // PAGOS_FIJOS con su meta y su acumulado; aquí pasan a ser la fuente de verdad.
 // Los ids coinciden con los del checklist a propósito: así el ítem de ahorro
 // enlaza su barra de progreso con el saldo real de la cuenta.
-export const CUENTAS_AHORRO: CuentaAhorro[] = [
+export const CUENTAS_EJEMPLO: CuentaAhorro[] = [
   {
     id: 'ahorro-bg',
     banco: 'Banco General',
@@ -28,3 +28,9 @@ export const CUENTAS_AHORRO: CuentaAhorro[] = [
     aportes: [],
   },
 ]
+
+
+// La app arranca sin cuentas: la lista de arriba era la del primer usuario y
+// solo se usa para migrar (ver `AhorrosClient`). Un navegador nuevo no hereda
+// las cuentas de nadie.
+export const CUENTAS_AHORRO: CuentaAhorro[] = []

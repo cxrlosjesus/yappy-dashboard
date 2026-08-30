@@ -10,9 +10,11 @@ export interface Config {
   ingreso_quincenal: number         // cuánto entra en cada quincena
 }
 
+// El ingreso arranca en 0 a propósito: no hay un valor por defecto honesto
+// para alguien que abre la app por primera vez. Se pone en Ajustes.
 export const CONFIG_DEFAULT: Config = {
   dias_quincena: [12, 26],
-  ingreso_quincenal: 859.99,
+  ingreso_quincenal: 0,
 }
 
 export const STORAGE_CONFIG = 'config_app'

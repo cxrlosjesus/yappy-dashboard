@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo } from 'react'
 import type { CuentaAhorro } from '@/types/ahorros'
 import { proyectarAhorro, agruparPorBanco, resumenAhorros } from '@/lib/ahorros-calc'
 import { leerConfig } from '@/lib/config'
-import { CUENTAS_AHORRO } from '@/lib/ahorros-data'
+import { CUENTAS_AHORRO, CUENTAS_EJEMPLO } from '@/lib/ahorros-data'
 import { C, CATEGORIA_COLOR, CIFRAS } from '@/lib/colores'
 import { INICIO } from '@/lib/modulos'
 import { Icono, ICONOS_AHORROS } from './Iconos'
@@ -409,7 +409,7 @@ function DetalleCuenta({ cuenta, onCerrar, onEditar, onAportar, onEliminar }: {
 export default function AhorrosClient() {
   // Sembradas de entrada: el efecto las reemplaza con lo que haya en
   // localStorage. Igual que hace `pagos` en PagosFijosClient.
-  const [cuentas, setCuentas] = useState<CuentaAhorro[]>(CUENTAS_AHORRO)
+  const [cuentas, setCuentas] = useState<CuentaAhorro[]>([])
   const [loaded, setLoaded]   = useState(false)
   const [detalle, setDetalle] = useState<string | null>(null)
   const [aportando, setAportando] = useState<string | null>(null)
@@ -419,8 +419,12 @@ export default function AhorrosClient() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_AHORROS)
-      // Primera vez: se siembran las cuentas que ya vivían en PAGOS_FIJOS
-      const lista: CuentaAhorro[] = saved ? JSON.parse(saved) : CUENTAS_AHORRO
+      // Quien ya venía usando la app (tiene checklists guardados) conserva las
+      // cuentas que traía la semilla; un navegador nuevo arranca sin ninguna.
+      const yaUsaba = Object.keys(localStorage).some(k => k.startsWith('checklist_'))
+      const lista: CuentaAhorro[] = saved
+        ? JSON.parse(saved)
+        : (yaUsaba ? CUENTAS_EJEMPLO : CUENTAS_AHORRO)
       setCuentas(lista.map(c => ({ ...c, aportes: c.aportes ?? [] })))
     } catch {
       setCuentas(CUENTAS_AHORRO)

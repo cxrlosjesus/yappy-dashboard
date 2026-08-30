@@ -13,11 +13,11 @@ import { INICIO } from '@/lib/modulos'
 import { Icono, ICONOS_PAGOS } from './Iconos'
 import { C, CATEGORIA_COLOR, CIFRAS } from '@/lib/colores'
 import type { Factura } from '@/lib/facturas-queries'
-import ChatPagos from './ChatPagos'
 import ResumenFinanciero from './ResumenFinanciero'
 import ResumenDeudas from './ResumenDeudas'
 import ResumenAhorros from './ResumenAhorros'
 import { CUENTAS_AHORRO } from '@/lib/ahorros-data'
+import { PAGOS_EJEMPLO } from '@/lib/pagos-fijos-data'
 
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 const STORAGE_LISTA = 'pagos_fijos_lista'
@@ -686,7 +686,20 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
   // Cargar lista y checklist desde localStorage
   useEffect(() => {
     try {
-      const savedLista = localStorage.getItem(STORAGE_LISTA)
+      let savedLista = localStorage.getItem(STORAGE_LISTA)
+
+      // Migración: la semilla dejó de traer los pagos del primer usuario. Quien
+      // ya venía usando la app (tiene checklists guardados) pero nunca entró a
+      // editar, se quedaría sin lista — a ese se le escribe la de antes una vez.
+      // Un navegador nuevo no tiene checklists y arranca vacío, como debe ser.
+      if (!savedLista) {
+        const yaUsaba = Object.keys(localStorage).some(k => k.startsWith('checklist_'))
+        if (yaUsaba) {
+          savedLista = JSON.stringify(PAGOS_EJEMPLO)
+          localStorage.setItem(STORAGE_LISTA, savedLista)
+        }
+      }
+
       if (savedLista) {
         let lista: PagoFijo[] = JSON.parse(savedLista)
 
@@ -952,7 +965,9 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
             {fmt(enMano)}
           </div>
           <div style={{ fontSize: 13, color: C.ink2, marginTop: 8 }}>
-            {alTerminar >= 0 ? (
+            {ingresoQuincenal <= 0 ? (
+              <>pon cuánto entra por quincena en <Link href={INICIO} style={{ color: C.ink1, fontWeight: 600 }}>Ajustes</Link></>
+            ) : alTerminar >= 0 ? (
               <>te sobran <b style={{ color: C.okText, fontWeight: 600 }}>{fmt(alTerminar)}</b> si pagas todo</>
             ) : (
               <>te faltan <b style={{ color: C.malText, fontWeight: 600 }}>{fmt(Math.abs(alTerminar))}</b> para cubrir la quincena</>
@@ -962,10 +977,10 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
 
         {/* Progreso: la barra dice el porcentaje, el texto dice lo que falta */}
         <div style={{ marginTop: 26 }}>
-          <div style={{ background: 'rgba(255,255,255,0.14)', borderRadius: 10, height: 5, overflow: 'hidden' }}>
+          <div style={{ background: C.pista, borderRadius: 10, height: 5, overflow: 'hidden' }}>
             <div style={{
               height: '100%', borderRadius: 10, width: `${porcentaje}%`,
-              background: completo ? C.okText : C.ink1,
+              background: completo ? C.ok : C.ink1,
               transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
             }} />
           </div>
@@ -987,6 +1002,30 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
           background: C.hoja, borderRadius: 20, overflow: 'hidden',
           boxShadow: '0 1px 10px rgba(16,24,40,0.04)',
         }}>
+          {items.length === 0 && (
+            <div style={{ padding: '34px 24px', textAlign: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', color: C.chevron, marginBottom: 14 }}>
+                <Icono nombre="lista" size={38} trazo={1.3} />
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: C.ink1, marginBottom: 6 }}>
+                Todavía no hay pagos
+              </div>
+              <div style={{ fontSize: 12, color: C.ink3, lineHeight: 1.6, marginBottom: 18 }}>
+                Agrega lo que pagas cada quincena — alquiler, suscripciones, súper — y
+                te llevo la cuenta de lo que va pagado y lo que te queda en mano.
+              </div>
+              <button
+                onClick={() => setEditando(true)}
+                style={{
+                  padding: '12px 22px', borderRadius: 12, border: 'none',
+                  background: C.acento, color: C.onDark, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                }}
+              >
+                Agregar mi primer pago
+              </button>
+            </div>
+          )}
+
           {categoriasVisibles.map((cat, i) => (
             <div key={cat}>
               <Seccion
@@ -1073,12 +1112,17 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
         />
       )}
 
-      <ChatPagos
-        pagos={pagosConDeudas}
-        quincenaLabel={quincenaLabel}
-        totalQuincena={totalGeneral}
-        checkedIds={Array.from(checked)}
-      />
+      {/* El chat asesor está escondido: `/api/chat-pagos` sigue detrás del
+          middleware y además gasta créditos de Groq, así que no puede quedar
+          al alcance de una página sin contraseña. Para devolverlo: volver a
+          proteger las páginas y descomentar esto.
+
+          <ChatPagos
+            pagos={pagosConDeudas}
+            quincenaLabel={quincenaLabel}
+            totalQuincena={totalGeneral}
+            checkedIds={Array.from(checked)}
+          /> */}
     </div>
   )
 }

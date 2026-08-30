@@ -1,7 +1,7 @@
 import type { PagoFijo } from '@/types/pagos-fijos'
 
 // Todos los pagos fijos quincenales unificados
-export const PAGOS_FIJOS: PagoFijo[] = [
+export const PAGOS_EJEMPLO: PagoFijo[] = [
   // ── Transferencias obligatorias ────────────────────────────────────────────
   { id: 'depa',           nombre: 'Departamento',     monto: 174.50, emoji: 'casa', categoria: 'transferencia' },
   { id: 'maestria',       nombre: 'Maestría',          monto: 80.00,  emoji: 'birrete', categoria: 'transferencia' },
@@ -35,3 +35,9 @@ export const PAGOS_FIJOS: PagoFijo[] = [
 // El ingreso quincenal se edita desde Ajustes y vive en `lib/config.ts`
 // (`CONFIG_DEFAULT.ingreso_quincenal`). Esta constante quedaría desincronizada,
 // así que se eliminó.
+
+
+// La app arranca vacía: la lista de arriba es la que tenía el primer usuario y
+// solo se usa para migrar (ver `PagosFijosClient`). Un navegador nuevo no debe
+// heredar los pagos de otra persona.
+export const PAGOS_FIJOS: PagoFijo[] = []
