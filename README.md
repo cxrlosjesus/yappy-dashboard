@@ -1,4 +1,4 @@
-# Yappy Dashboard
+# Mi Quincena
 
 Panel personal móvil para visualizar transacciones Yappy desde Gmail → Notion.
 

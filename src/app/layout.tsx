@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Yappy Dashboard',
-  description: 'Panel personal de transacciones Yappy',
+  title: 'Mi Quincena',
+  description: 'Pagos fijos, deudas y ahorros de la quincena',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Yappy',
+    title: 'Quincena',
   },
 }
 

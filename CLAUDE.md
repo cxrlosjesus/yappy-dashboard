@@ -1,4 +1,4 @@
-# Yappy Dashboard — Guía del proyecto
+# Mi Quincena — Guía del proyecto
 
 > Documento de referencia para entender de qué va el proyecto, cómo funciona y cuál es su
 > arquitectura. Escrito para leerse antes de tocar código.

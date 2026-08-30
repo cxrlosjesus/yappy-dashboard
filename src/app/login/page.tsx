@@ -1,10 +1,13 @@
 'use client'
 
-import { useState, FormEvent } from 'react'
+import { useState, useRef, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { INICIO } from '@/lib/modulos'
 
 export default function LoginPage() {
+  // Se lee del DOM al enviar, no del estado: el autocompletado del navegador
+  // llena el campo sin disparar onChange y el envío salía vacío.
+  const inputRef = useRef<HTMLInputElement>(null)
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -15,18 +18,24 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
 
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
-    })
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: inputRef.current?.value ?? password }),
+      })
 
-    if (res.ok) {
-      router.replace(INICIO)
-    } else {
+      if (res.ok) {
+        router.replace(INICIO)
+        return
+      }
       setError('Contraseña incorrecta')
-      setLoading(false)
+    } catch {
+      setError('No se pudo conectar. Intenta de nuevo.')
     }
+    // Pase lo que pase se suelta el botón: si `loading` se quedaba en true
+    // por un fetch que reventaba, el formulario quedaba trabado para siempre.
+    setLoading(false)
   }
 
   return (
@@ -44,8 +53,8 @@ export default function LoginPage() {
           }}>
             <span style={{ fontSize: 26 }}>💰</span>
           </div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: '#111' }}>Yappy Dashboard</div>
-          <div style={{ fontSize: 14, color: '#aaa', marginTop: 4 }}>Panel personal · Carlos</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: '#111' }}>Mi Quincena</div>
+          <div style={{ fontSize: 14, color: '#aaa', marginTop: 4 }}>Pagos fijos · Deudas · Ahorros</div>
         </div>
 
         {/* Card */}
@@ -56,7 +65,10 @@ export default function LoginPage() {
                 Contraseña
               </label>
               <input
+                ref={inputRef}
                 type="password"
+                name="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -76,12 +88,12 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading || !password}
+              disabled={loading}
               style={{
                 width: '100%', padding: '14px', borderRadius: 12, border: 'none',
-                background: loading || !password ? '#B0C4FF' : '#0057FF',
+                background: loading ? '#B0C4FF' : '#0057FF',
                 color: '#fff', fontSize: 15, fontWeight: 700,
-                cursor: loading || !password ? 'not-allowed' : 'pointer',
+                cursor: loading ? 'not-allowed' : 'pointer',
               }}
             >
               {loading ? 'Entrando…' : 'Entrar'}

@@ -1,7 +1,7 @@
 {
-  "name": "Yappy Dashboard",
-  "short_name": "Yappy",
-  "description": "Panel personal de transacciones Yappy",
+  "name": "Mi Quincena",
+  "short_name": "Quincena",
+  "description": "Pagos fijos, deudas y ahorros de la quincena",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f5f5",
