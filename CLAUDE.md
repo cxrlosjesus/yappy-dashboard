@@ -119,6 +119,21 @@ plano al cliente.
 
 ## 4. Mapa de rutas
 
+### Módulos encendidos y apagados
+
+`src/lib/modulos.ts` es el interruptor: una lista de `Modulo` con `activo: boolean`.
+Apagar uno **no borra nada** — la página, el cliente y sus queries siguen en el repo; lo que
+cambia es que el nav no lo pinta y `middleware.ts` redirige su ruta a `INICIO` (el primer
+módulo activo). Volver a encenderlo es cambiar `false` por `true`, sin tocar más nada.
+
+Hoy están activos **`/recurrentes`, `/deudas` y `/ahorros`**; el resto (dashboard, movimientos,
+análisis, gastos, compras, finanzas, upload) está apagado. Por eso la tabla de abajo describe
+rutas que existen pero que ahora mismo no se sirven.
+
+Lo consultan `middleware.ts`, `app/page.tsx`, `login/page.tsx` (a dónde manda tras entrar) y
+el header de `PagosFijosClient`. Las rutas `/api/*` **no** se filtran, para no romper las que
+usan los módulos activos (`/api/chat-pagos`, `/api/facturas`).
+
 ### Páginas
 
 | Ruta | Render | Fuente de datos | Componente cliente |

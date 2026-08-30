@@ -2,6 +2,7 @@
 
 import { useState, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { INICIO } from '@/lib/modulos'
 
 export default function LoginPage() {
   const [password, setPassword] = useState('')
@@ -21,7 +22,7 @@ export default function LoginPage() {
     })
 
     if (res.ok) {
-      router.replace('/dashboard')
+      router.replace(INICIO)
     } else {
       setError('Contraseña incorrecta')
       setLoading(false)
