@@ -1,5 +1,5 @@
 import type { CuentaAhorro } from '@/types/ahorros'
-import { avanzarQuincenas } from '@/lib/quincenas'
+import { avanzarQuincenas, DIAS_DEFAULT, type DiasQuincena } from '@/lib/quincenas'
 
 // Proyección de una cuenta de ahorro: cuántas quincenas faltan para la meta
 // aportando lo mismo cada vez. Es el espejo de deudas-calc, pero sumando.
@@ -20,7 +20,7 @@ function redondear(n: number): number {
   return Math.round(n * 100) / 100
 }
 
-export function proyectarAhorro(c: CuentaAhorro, desde: Date = new Date()): ProyeccionAhorro {
+export function proyectarAhorro(c: CuentaAhorro, desde: Date = new Date(), dias: DiasQuincena = DIAS_DEFAULT): ProyeccionAhorro {
   const base: ProyeccionAhorro = {
     faltante: 0, porcentaje: 0, alcanzada: false, sinMeta: true,
     quincenas: 0, fechaMeta: null, nuncaLlega: false,
@@ -47,7 +47,7 @@ export function proyectarAhorro(c: CuentaAhorro, desde: Date = new Date()): Proy
     alcanzada: false,
     sinMeta: false,
     quincenas,
-    fechaMeta: avanzarQuincenas(desde, quincenas),
+    fechaMeta: avanzarQuincenas(desde, quincenas, dias),
     nuncaLlega: false,
   }
 }

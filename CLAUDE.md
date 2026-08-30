@@ -300,7 +300,12 @@ Detalles de interacción: `cargo_bancario` arranca plegada (son centavos automá
 sección **se pliega sola al completarla** — solo en ese momento, para no pelear con el usuario
 si la vuelve a abrir.
 
-**Las quincenas caen el 12 y el 26** de cada mes:
+**Los días de quincena se configuran** en Ajustes (el engranaje del inicio) y viven en
+`lib/config.ts` → `localStorage` clave `config_app`. Por defecto **12 y 26**. Los días se
+normalizan siempre (enteros, 1–31, en orden) y en meses cortos se recortan al último día,
+igual que un `dia_cobro`. Se pasan como parámetro `dias` a `getNextQuincena`,
+`avanzarQuincenas`, `getAllocacion`, `cuotasDeudasQuincena` y `proyectarAhorro` — ninguna
+los asume. Con los valores por defecto:
 
 ```ts
 getNextQuincena(hoy):  día ≤ 12 → 12 de este mes
@@ -338,9 +343,11 @@ pagado y cuánto le queda "en mano"), colapsar secciones, y entrar a modo edici�
 editar o borrar pagos — incluyendo **gastos temporales** con `quincenas_restantes`, que se
 decrementan solos al cambiar de quincena y desaparecen al llegar a 0.
 
-**Ingreso quincenal:** `859.99`, hardcodeado en `PagosFijosClient.tsx` y repetido en
-`api/chat-pagos/route.ts`. En `finanzas-data.ts` figura como `860`. Si se cambia, hay que
-tocar los tres.
+**Ingreso quincenal:** también sale de Ajustes (`config_app.ingreso_quincenal`, por defecto
+`859.99`). Lo leen `PagosFijosClient` y `DeudasClient`; `ChatPagos` se lo **manda al servidor**
+en el cuerpo del POST, porque `/api/chat-pagos` no puede leer `localStorage`. La constante
+`INGRESO_QUINCENAL` de `pagos-fijos-data.ts` se eliminó. `finanzas-data.ts` todavía tiene su
+propio `860`, pero ese módulo está apagado.
 
 ### Estado en `localStorage`
 

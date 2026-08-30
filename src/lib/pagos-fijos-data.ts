@@ -32,4 +32,6 @@ export const PAGOS_FIJOS: PagoFijo[] = [
 ]
 
 // Ingreso quincenal neto. Lo consumen PagosFijosClient y DeudasClient.
-export const INGRESO_QUINCENAL = 859.99
+// El ingreso quincenal se edita desde Ajustes y vive en `lib/config.ts`
+// (`CONFIG_DEFAULT.ingreso_quincenal`). Esta constante quedaría desincronizada,
+// así que se eliminó.

@@ -6,8 +6,9 @@ import type { PagoFijo, PagoFijoCategoria } from '@/types/pagos-fijos'
 import type { Deuda } from '@/types/deudas'
 import type { CuentaAhorro } from '@/types/ahorros'
 import { cuotasDeudasQuincena } from '@/lib/deudas-calc'
-import { getNextQuincena, getAllocacion } from '@/lib/quincenas'
-import { INGRESO_QUINCENAL } from '@/lib/pagos-fijos-data'
+import { getNextQuincena, getAllocacion, type DiasQuincena } from '@/lib/quincenas'
+import { leerConfig, CONFIG_DEFAULT, type Config } from '@/lib/config'
+
 import { INICIO } from '@/lib/modulos'
 import { Icono, ICONOS_PAGOS } from './Iconos'
 import { C, CATEGORIA_COLOR, CIFRAS } from '@/lib/colores'
@@ -41,14 +42,14 @@ interface ChecklistItem {
 }
 
 // Envoltorio: la lib devuelve las cuotas, aquí solo se les pone la categoría.
-function buildItemsDeudas(deudas: Deuda[], quincenaDate: Date): ChecklistItem[] {
-  return cuotasDeudasQuincena(deudas, quincenaDate).map(c => ({
+function buildItemsDeudas(deudas: Deuda[], quincenaDate: Date, dias: DiasQuincena): ChecklistItem[] {
+  return cuotasDeudasQuincena(deudas, quincenaDate, new Date(), dias).map(c => ({
     id: c.id, nombre: c.nombre, monto: c.monto, emoji: c.emoji,
     categoria: 'deuda' as const, nota: c.nota,
   }))
 }
 
-function buildItems(pagos: PagoFijo[], quincenaDate: Date, facturas: Factura[]): ChecklistItem[] {
+function buildItems(pagos: PagoFijo[], quincenaDate: Date, facturas: Factura[], dias: DiasQuincena): ChecklistItem[] {
   const items: ChecklistItem[] = []
   const facturaMap = new Map<string, Factura>()
   for (const f of facturas) {
@@ -59,7 +60,7 @@ function buildItems(pagos: PagoFijo[], quincenaDate: Date, facturas: Factura[]):
       const factura = facturaMap.get(p.nombre)
       if (factura) {
         const venc = new Date(factura.vencimiento + 'T12:00:00')
-        const alloc = getAllocacion(venc.getDate(), factura.monto, quincenaDate)
+        const alloc = getAllocacion(venc.getDate(), factura.monto, quincenaDate, dias)
         if (alloc) {
           items.push({
             id: p.id, nombre: p.nombre, monto: alloc.amount, emoji: p.emoji, categoria: p.categoria,
@@ -67,7 +68,7 @@ function buildItems(pagos: PagoFijo[], quincenaDate: Date, facturas: Factura[]):
           })
         }
       } else {
-        const alloc = getAllocacion(p.dia_cobro, p.monto, quincenaDate)
+        const alloc = getAllocacion(p.dia_cobro, p.monto, quincenaDate, dias)
         if (alloc) {
           items.push({
             id: p.id, nombre: p.nombre, monto: alloc.amount, emoji: p.emoji, categoria: p.categoria,
@@ -617,7 +618,20 @@ function Seccion({ categoria, items, checked, onToggle, colapsada, onToggleColap
 // ── Página principal ───────────────────────────────────────────────────────────
 
 export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { pagos: PagoFijo[]; facturas: Factura[] }) {
-  const quincenaDate = useMemo(() => getNextQuincena(new Date()), [])
+  // Ajustes: en qué días cae la quincena y cuánto entra. Se leen tras montar
+  // (localStorage no existe en el servidor) y se reescuchan por si se editan
+  // en otra pestaña.
+  const [config, setConfig] = useState<Config>(CONFIG_DEFAULT)
+  useEffect(() => {
+    setConfig(leerConfig())
+    const alCambiar = () => setConfig(leerConfig())
+    window.addEventListener('storage', alCambiar)
+    return () => window.removeEventListener('storage', alCambiar)
+  }, [])
+  const dias = config.dias_quincena
+  const ingresoQuincenal = config.ingreso_quincenal
+
+  const quincenaDate = useMemo(() => getNextQuincena(new Date(), dias), [dias])
   const quincenaId   = `${quincenaDate.getFullYear()}-${quincenaDate.getMonth() + 1}-${quincenaDate.getDate()}`
   const storageKey   = `checklist_${quincenaId}`
   const quincenaLabel = `${quincenaDate.getDate()} ${MESES[quincenaDate.getMonth()]} ${quincenaDate.getFullYear()}`
@@ -765,7 +779,7 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
 
     const nuevoPagado = items.filter(i => next.has(i.id)).reduce((s, i) => s + i.monto, 0)
     if (toastTimer.current) clearTimeout(toastTimer.current)
-    setToast({ nombre: item.nombre, pagado: nuevoPagado, sobra: INGRESO_QUINCENAL - nuevoPagado })
+    setToast({ nombre: item.nombre, pagado: nuevoPagado, sobra: ingresoQuincenal - nuevoPagado })
     toastTimer.current = setTimeout(() => setToast(null), 3500)
 
     // Al completar una sección se pliega sola, para ir acortando la lista.
@@ -799,8 +813,8 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
 
   const items = useMemo(() => {
     const base = [
-      ...buildItems(pagos, quincenaDate, facturas),
-      ...buildItemsDeudas(deudas, quincenaDate),
+      ...buildItems(pagos, quincenaDate, facturas, dias),
+      ...buildItemsDeudas(deudas, quincenaDate, dias),
     ]
     // El saldo real de la cuenta pisa el `acumulado` que venía escrito a mano
     // en pagos-fijos-data. Enlazan por id (ahorro-bg, ahorro-banistmo…).
@@ -810,7 +824,7 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
       const c = porId.get(i.id)
       return c ? { ...i, meta: c.meta, acumulado: c.saldo } : i
     })
-  }, [pagos, quincenaDate, facturas, deudas, cuentas])
+  }, [pagos, quincenaDate, facturas, deudas, cuentas, dias])
 
   // El resumen financiero y el chat necesitan ver las deudas como un pago más
   // de la quincena (monto ya prorrateado), sin tocar la lista editable.
@@ -829,8 +843,8 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
   const porcentaje   = totalGeneral > 0 ? (totalPagado / totalGeneral) * 100 : 0
   const itemsPagados = useMemo(() => items.filter(i => checked.has(i.id)).length, [items, checked])
   const completo     = items.length > 0 && itemsPagados === items.length
-  const enMano       = INGRESO_QUINCENAL - totalPagado
-  const alTerminar   = INGRESO_QUINCENAL - totalGeneral
+  const enMano       = ingresoQuincenal - totalPagado
+  const alTerminar   = ingresoQuincenal - totalGeneral
 
   const porCategoria = useMemo(() => {
     const map = new Map<PagoFijoCategoria, ChecklistItem[]>()
@@ -1053,7 +1067,7 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
       {verResumen && (
         <ResumenFinanciero
           pagos={pagosConDeudas}
-          ingresoQuincenal={INGRESO_QUINCENAL}
+          ingresoQuincenal={ingresoQuincenal}
           quincenaActualKey={quincenaId}
           totalItems={items.length}
         />

@@ -1,5 +1,5 @@
 import type { Deuda } from '@/types/deudas'
-import { getAllocacion } from '@/lib/quincenas'
+import { getAllocacion, DIAS_DEFAULT, type DiasQuincena } from '@/lib/quincenas'
 
 // Proyección de pago de deudas: amortización mes a mes con interés compuesto
 // mensual (tasa anual / 12). Si la tasa es 0 es una simple división.
@@ -198,6 +198,7 @@ export function cuotasDeudasQuincena(
   deudas: Deuda[],
   quincenaDate: Date,
   hoy: Date = new Date(),
+  dias: DiasQuincena = DIAS_DEFAULT,
 ): CuotaDeudaQuincena[] {
   const cuotas: CuotaDeudaQuincena[] = []
 
@@ -205,7 +206,7 @@ export function cuotasDeudasQuincena(
     if (d.saldo <= 0) continue
 
     const alloc = d.dia_pago
-      ? getAllocacion(d.dia_pago, d.pago_mensual, quincenaDate)
+      ? getAllocacion(d.dia_pago, d.pago_mensual, quincenaDate, dias)
       : { amount: d.pago_mensual / 2 }
     if (!alloc) continue
 

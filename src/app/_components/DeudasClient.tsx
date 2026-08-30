@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState, useEffect, useMemo } from 'react'
 import type { Deuda, DeudaTipo } from '@/types/deudas'
 import { proyectarDeuda, resumenDeudas, ordenarEstrategia, type ProyeccionDeuda } from '@/lib/deudas-calc'
-import { INGRESO_QUINCENAL } from '@/lib/pagos-fijos-data'
+import { leerConfig, CONFIG_DEFAULT, type Config } from '@/lib/config'
 import { INICIO } from '@/lib/modulos'
 import { C, CIFRAS } from '@/lib/colores'
 import { Icono, ICONOS_DEUDAS } from './Iconos'
@@ -861,6 +861,8 @@ export default function DeudasClient() {
   const [deudaEditar, setDeudaEditar] = useState<Deuda | undefined>(undefined)
   const [abonando, setAbonando]     = useState<string | null>(null)
   const [abonoSugerido, setAbonoSugerido] = useState<number | undefined>(undefined)
+  const [config, setConfig] = useState<Config>(CONFIG_DEFAULT)
+  useEffect(() => { setConfig(leerConfig()) }, [])
   const [estrategia, setEstrategia] = useState<'avalancha' | 'bola_nieve' | null>(null)
 
   // Cargar de localStorage
@@ -927,8 +929,8 @@ export default function DeudasClient() {
     setAbonoSugerido(undefined)
   }
 
-  const porcentajeIngreso = INGRESO_QUINCENAL > 0
-    ? (resumen.totalMensual / (INGRESO_QUINCENAL * 2)) * 100
+  const porcentajeIngreso = config.ingreso_quincenal > 0
+    ? (resumen.totalMensual / (config.ingreso_quincenal * 2)) * 100
     : 0
 
   return (

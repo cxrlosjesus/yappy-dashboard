@@ -1,6 +1,7 @@
 import Groq from 'groq-sdk'
 import type { PagoFijo } from '@/types/pagos-fijos'
-import { INGRESO_QUINCENAL as INGRESO } from '@/lib/pagos-fijos-data'
+import { CONFIG_DEFAULT } from '@/lib/config'
+
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
 
@@ -10,9 +11,10 @@ interface ChatRequest {
   quincenaLabel: string
   totalQuincena: number
   checkedIds: string[]
+  ingresoQuincenal?: number
 }
 
-function buildSystemPrompt(pagos: PagoFijo[], quincenaLabel: string, totalQuincena: number, checkedIds: string[]): string {
+function buildSystemPrompt(pagos: PagoFijo[], quincenaLabel: string, totalQuincena: number, checkedIds: string[], INGRESO: number): string {
   const pagados = pagos.filter(p => checkedIds.includes(p.id))
   const pendientes = pagos.filter(p => !checkedIds.includes(p.id))
 
@@ -58,13 +60,14 @@ ${pendientes.length > 0 ? pendientes.map(formatPago).join('\n') : '  (todos paga
 
 export async function POST(req: Request) {
   const body: ChatRequest = await req.json()
-  const { message, pagos, quincenaLabel, totalQuincena, checkedIds } = body
+  const { message, pagos, quincenaLabel, totalQuincena, checkedIds, ingresoQuincenal } = body
+  const INGRESO = typeof ingresoQuincenal === 'number' && ingresoQuincenal > 0 ? ingresoQuincenal : CONFIG_DEFAULT.ingreso_quincenal
 
   if (!message?.trim()) {
     return new Response('Mensaje requerido', { status: 400 })
   }
 
-  const systemPrompt = buildSystemPrompt(pagos, quincenaLabel, totalQuincena, checkedIds)
+  const systemPrompt = buildSystemPrompt(pagos, quincenaLabel, totalQuincena, checkedIds, INGRESO)
 
   try {
     const stream = await groq.chat.completions.create({

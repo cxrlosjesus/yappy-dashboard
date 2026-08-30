@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState, useEffect, useMemo } from 'react'
 import type { CuentaAhorro } from '@/types/ahorros'
 import { proyectarAhorro, agruparPorBanco, resumenAhorros } from '@/lib/ahorros-calc'
+import { leerConfig } from '@/lib/config'
 import { CUENTAS_AHORRO } from '@/lib/ahorros-data'
 import { C, CATEGORIA_COLOR, CIFRAS } from '@/lib/colores'
 import { INICIO } from '@/lib/modulos'
@@ -281,7 +282,7 @@ function DetalleCuenta({ cuenta, onCerrar, onEditar, onAportar, onEliminar }: {
   onEliminar: () => void
 }) {
   const [confirmar, setConfirmar] = useState(false)
-  const p = useMemo(() => proyectarAhorro(cuenta), [cuenta])
+  const p = useMemo(() => proyectarAhorro(cuenta, new Date(), leerConfig().dias_quincena), [cuenta])
 
   return (
     <>
@@ -543,7 +544,7 @@ export default function AhorrosClient() {
                 </div>
 
                 {g.cuentas.map(c => {
-                  const p = proyectarAhorro(c)
+                  const p = proyectarAhorro(c, new Date(), leerConfig().dias_quincena)
                   return (
                     <div key={c.id} onClick={() => setDetalle(c.id)}
                       style={{

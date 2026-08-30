@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import type { PagoFijo } from '@/types/pagos-fijos'
 import { C } from '@/lib/colores'
 import { Icono } from './Iconos'
+import { leerConfig } from '@/lib/config'
 
 interface Mensaje {
   rol: 'user' | 'assistant'
@@ -102,6 +103,7 @@ export default function ChatPagos({ pagos, quincenaLabel, totalQuincena, checked
           quincenaLabel,
           totalQuincena,
           checkedIds,
+          ingresoQuincenal: leerConfig().ingreso_quincenal,
         }),
       })
 

@@ -6,6 +6,7 @@ import type { Deuda } from '@/types/deudas'
 import type { CuentaAhorro } from '@/types/ahorros'
 import { resumenDeudas } from '@/lib/deudas-calc'
 import { getNextQuincena } from '@/lib/quincenas'
+import { leerConfig, guardarConfig, normalizarDias, CONFIG_DEFAULT, type Config } from '@/lib/config'
 import { C, CIFRAS } from '@/lib/colores'
 import { Icono } from './Iconos'
 
@@ -28,10 +29,90 @@ interface Tarjeta {
   valor: string
 }
 
+// ── Ajustes ───────────────────────────────────────────────────────────────────
+
+function HojaAjustes({ config, onGuardar, onCerrar }: {
+  config: Config
+  onGuardar: (c: Config) => void
+  onCerrar: () => void
+}) {
+  const [d1, setD1] = useState(String(config.dias_quincena[0]))
+  const [d2, setD2] = useState(String(config.dias_quincena[1]))
+  const [ingreso, setIngreso] = useState(String(config.ingreso_quincenal))
+
+  const dias    = normalizarDias(parseInt(d1) || 0, parseInt(d2) || 0)
+  const monto   = parseFloat(ingreso)
+  const valido  = !isNaN(monto) && monto >= 0
+
+  const campo = {
+    width: '100%', border: `1.5px solid ${C.linea}`, borderRadius: 10,
+    padding: '11px 12px', fontSize: 15, fontWeight: 700, outline: 'none',
+    boxSizing: 'border-box' as const, background: C.hoja, color: C.ink1,
+    ...CIFRAS,
+  }
+  const etiqueta = { fontSize: 11, color: C.inkHead, fontWeight: 600, marginBottom: 6 } as const
+
+  return (
+    <>
+      <div onClick={onCerrar} style={{ position: 'fixed', inset: 0, background: 'rgba(10,16,36,0.35)', zIndex: 300 }} />
+      <div style={{
+        position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+        width: '100%', maxWidth: 480, background: C.hoja,
+        borderRadius: '20px 20px 0 0', padding: '20px 20px 34px',
+        zIndex: 400, boxShadow: '0 -4px 30px rgba(10,16,36,0.18)',
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+          <span style={{ fontSize: 16, fontWeight: 800, color: C.ink1 }}>Ajustes</span>
+          <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}>
+            <Icono nombre="cerrar" size={17} />
+          </button>
+        </div>
+
+        <div style={etiqueta}>DÍAS EN QUE TE PAGAN</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+          <input type="number" min="1" max="31" inputMode="numeric" value={d1}
+                 onChange={e => setD1(e.target.value)} style={campo} />
+          <span style={{ color: C.ink3, fontSize: 13 }}>y</span>
+          <input type="number" min="1" max="31" inputMode="numeric" value={d2}
+                 onChange={e => setD2(e.target.value)} style={campo} />
+        </div>
+        <div style={{ fontSize: 11, color: C.ink3, lineHeight: 1.5, marginBottom: 18 }}>
+          Las dos quincenas caerán el {dias[0]} y el {dias[1]} de cada mes. En los meses
+          más cortos se recorta al último día. De esto dependen el prorrateo de las
+          suscripciones y las fechas del checklist.
+        </div>
+
+        <div style={etiqueta}>CUÁNTO ENTRA POR QUINCENA ($)</div>
+        <input type="number" min="0" step="0.01" inputMode="decimal" value={ingreso}
+               onChange={e => setIngreso(e.target.value)} style={{ ...campo, marginBottom: 8 }} />
+        <div style={{ fontSize: 11, color: C.ink3, lineHeight: 1.5, marginBottom: 22 }}>
+          Es la base del “en mano” del checklist y del porcentaje que se llevan
+          las deudas.
+        </div>
+
+        <button
+          onClick={() => { if (valido) onGuardar({ dias_quincena: dias, ingreso_quincenal: monto }) }}
+          disabled={!valido}
+          style={{
+            width: '100%', padding: '13px', borderRadius: 12, border: 'none',
+            background: valido ? C.acento : C.linea,
+            color: valido ? C.onDark : C.ink3,
+            fontSize: 14, fontWeight: 700, cursor: valido ? 'pointer' : 'default',
+          }}
+        >
+          Guardar
+        </button>
+      </div>
+    </>
+  )
+}
+
 export default function InicioClient() {
   const [deudas, setDeudas]   = useState<Deuda[]>([])
   const [cuentas, setCuentas] = useState<CuentaAhorro[]>([])
+  const [config, setConfig]   = useState<Config>(CONFIG_DEFAULT)
   const [listo, setListo]     = useState(false)
+  const [ajustes, setAjustes] = useState(false)
 
   // localStorage solo existe en el cliente: leer después de montar evita que
   // el HTML del servidor y el del navegador salgan distintos.
@@ -44,10 +125,11 @@ export default function InicioClient() {
       const a = localStorage.getItem('cuentas_ahorro')
       if (a) setCuentas(JSON.parse(a))
     } catch {}
+    setConfig(leerConfig())
     setListo(true)
   }, [])
 
-  const quincena  = getNextQuincena(new Date())
+  const quincena  = getNextQuincena(new Date(), config.dias_quincena)
   const rDeudas   = resumenDeudas(deudas)
   const guardado  = cuentas.reduce((s, c) => s + c.saldo, 0)
 
@@ -88,9 +170,23 @@ export default function InicioClient() {
         color: C.ink1,
         padding: '56px 22px 24px',
       }}>
-        <div style={{ fontSize: 12, color: C.inkHead }}>Mis finanzas</div>
-        <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.6, marginTop: 6 }}>
-          ¿Qué vemos hoy?
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <div style={{ fontSize: 12, color: C.inkHead }}>Mis finanzas</div>
+            <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.6, marginTop: 6 }}>
+              ¿Qué vemos hoy?
+            </div>
+          </div>
+          <button
+            onClick={() => setAjustes(true)}
+            title="Ajustes"
+            style={{
+              background: C.hoja, border: `1px solid ${C.linea}`, borderRadius: 11,
+              color: C.ink2, padding: 9, cursor: 'pointer', display: 'flex',
+            }}
+          >
+            <Icono nombre="ajustes" size={18} />
+          </button>
         </div>
       </div>
 
@@ -144,8 +240,16 @@ export default function InicioClient() {
         fontSize: 11, color: C.ink3, textAlign: 'center',
         padding: '22px 30px 40px', lineHeight: 1.5,
       }}>
-        Todo se guarda en este navegador.
+        Te pagan el {config.dias_quincena[0]} y el {config.dias_quincena[1]} · todo se guarda en este navegador.
       </div>
+
+      {ajustes && (
+        <HojaAjustes
+          config={config}
+          onGuardar={c => { guardarConfig(c); setConfig(c); setAjustes(false) }}
+          onCerrar={() => setAjustes(false)}
+        />
+      )}
     </div>
   )
 }
