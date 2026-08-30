@@ -499,10 +499,16 @@ Cosas reales del repo, para no tropezar ni "arreglar" lo que es intencional:
 11. **`@anthropic-ai/sdk` y `@google/generative-ai`** están instalados pero no se usan.
 12. **`/api/debug-dgi` devuelve HTML crudo** de la DGI — herramienta de desarrollo, no una ruta
     de producto.
-13. **Los errores se tragan mucho.** `try {} catch {}` vacío en el parseo de Notion, en el
+13. **Hay red de seguridad para errores de render.** `app/error.tsx` (por segmento),
+    `app/global-error.tsx` (layout raíz) y `app/not-found.tsx`. Muestran una pantalla del
+    mismo lenguaje visual con "Reintentar" (`reset()`) en vez del stack de Next, y aclaran
+    que los datos de `localStorage` no se tocaron. `/recurrentes` además envuelve
+    `getFacturas()` en try/catch: si Notion no responde el checklist carga igual con los
+    montos de la semilla, porque las facturas solo sirven para pisar el monto de Tigo.
+14. **Los errores se tragan mucho.** `try {} catch {}` vacío en el parseo de Notion, en el
     `localStorage` y en la lectura del Blob. Es deliberado (que la vista no se caiga), pero
     dificulta diagnosticar.
-14. **El `manifest.json` referencia `/icon-192.png` y `/icon-512.png` que no existen** en
+15. **El `manifest.json` referencia `/icon-192.png` y `/icon-512.png` que no existen** en
     `public/`.
 
 ---
