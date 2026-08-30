@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import type { Deuda } from '@/types/deudas'
 import { resumenDeudas } from '@/lib/deudas-calc'
 import { C, CIFRAS } from '@/lib/colores'
+import { Icono } from './Iconos'
 
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 
@@ -27,8 +28,8 @@ export default function ResumenDeudas({ deudas }: { deudas: Deuda[] }) {
           padding: '14px 18px', borderTop: `1px solid ${C.linea}`,
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
-          <span style={{ fontSize: 13, color: C.ink3 }}>💳  Agregar una deuda</span>
-          <span style={{ fontSize: 12, color: C.chevron }}>→</span>
+          <span style={{ fontSize: 13, color: C.ink3, display: 'flex', alignItems: 'center', gap: 8 }}><Icono nombre="tarjeta" size={17} /> Agregar una deuda</span>
+          <span style={{ color: C.chevron, display: 'flex' }}><Icono nombre="chevron" size={14} /></span>
         </div>
       </Link>
     )
@@ -47,10 +48,10 @@ export default function ResumenDeudas({ deudas }: { deudas: Deuda[] }) {
         <span style={{ fontSize: 11, color: C.ink3 }}>
           Debes <b style={{ color: C.ink2, fontWeight: 600, ...CIFRAS }}>{fmt(resumen.totalSaldo)}</b>
           {resumen.algunaSinFin && !resumen.fechaLibertad
-            ? ' · ⚠️ una no baja'
+            ? ' · una no baja'
             : <> · libre en <b style={{ color: C.ink2, fontWeight: 600, ...CIFRAS }}>{libre}</b></>}
         </span>
-        <span style={{ fontSize: 12, color: C.chevron }}>→</span>
+        <span style={{ color: C.chevron, display: 'flex' }}><Icono nombre="chevron" size={14} /></span>
       </div>
     </Link>
   )

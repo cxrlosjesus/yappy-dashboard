@@ -183,7 +183,7 @@ export default function ResumenFinanciero({ pagos, ingresoQuincenal, quincenaAct
               autoFocus
               style={{ flex: 1, border: '1.5px solid #E8E8E8', borderRadius: 8, padding: '8px 10px', fontSize: 14, outline: 'none' }}
             />
-            <button onClick={guardarMeta} style={{ background: C.headerA, color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>
+            <button onClick={guardarMeta} style={{ background: C.acento, color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>
               OK
             </button>
           </div>

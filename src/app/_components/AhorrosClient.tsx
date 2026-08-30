@@ -6,6 +6,8 @@ import type { CuentaAhorro } from '@/types/ahorros'
 import { proyectarAhorro, agruparPorBanco, resumenAhorros } from '@/lib/ahorros-calc'
 import { CUENTAS_AHORRO } from '@/lib/ahorros-data'
 import { C, CATEGORIA_COLOR, CIFRAS } from '@/lib/colores'
+import { INICIO } from '@/lib/modulos'
+import { Icono, ICONOS_AHORROS } from './Iconos'
 
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 export const STORAGE_AHORROS = 'cuentas_ahorro'
@@ -26,7 +28,7 @@ function hoyISO() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-const EMOJIS = ['🏦','💰','🐷','🎯','🛟','✈️','🏠','🚗','🎓','💍','🩺','📦']
+
 
 // ── Formulario ─────────────────────────────────────────────────────────────────
 
@@ -38,7 +40,7 @@ function ModalCuenta({ cuentaEditar, bancosExistentes, onGuardar, onCerrar }: {
 }) {
   const [banco, setBanco]     = useState(cuentaEditar?.banco ?? '')
   const [alias, setAlias]     = useState(cuentaEditar?.alias ?? '')
-  const [emoji, setEmoji]     = useState(cuentaEditar?.emoji ?? '🏦')
+  const [emoji, setEmoji]     = useState(cuentaEditar?.emoji ?? 'banco')
   const [saldo, setSaldo]     = useState(cuentaEditar ? String(cuentaEditar.saldo) : '')
   const [meta, setMeta]       = useState(cuentaEditar?.meta ? String(cuentaEditar.meta) : '')
   const [aporte, setAporte]   = useState(cuentaEditar ? String(cuentaEditar.aporte_quincenal) : '')
@@ -92,20 +94,20 @@ function ModalCuenta({ cuentaEditar, bancosExistentes, onGuardar, onCerrar }: {
           <span style={{ fontSize: 16, fontWeight: 700, color: C.ink1 }}>
             {cuentaEditar ? 'Editar cuenta' : 'Nueva cuenta de ahorro'}
           </span>
-          <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: C.ink3 }}>✕</button>
+          <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}><Icono nombre="cerrar" size={17} /></button>
         </div>
 
         <div style={{ marginBottom: 14 }}>
           <div style={label}>EMOJI</div>
           <button onClick={() => setVerEmojis(v => !v)}
             style={{ fontSize: 28, background: C.relleno, border: 'none', borderRadius: 12, padding: '8px 14px', cursor: 'pointer' }}>
-            {emoji}
+            <Icono nombre={emoji} size={22} />
           </button>
           {verEmojis && (
             <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {EMOJIS.map(e => (
+              {ICONOS_AHORROS.map(e => (
                 <button key={e} onClick={() => { setEmoji(e); setVerEmojis(false) }}
-                  style={{ fontSize: 22, background: emoji === e ? '#E7F5EF' : C.relleno, border: 'none', borderRadius: 8, padding: '4px 8px', cursor: 'pointer' }}>
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: emoji === e ? C.ink1 : C.ink3, background: emoji === e ? C.linea : C.relleno, border: 'none', borderRadius: 9, padding: '8px', cursor: 'pointer' }}>
                   {e}
                 </button>
               ))}
@@ -158,7 +160,7 @@ function ModalCuenta({ cuentaEditar, bancosExistentes, onGuardar, onCerrar }: {
             borderRadius: 12, padding: '12px 14px', marginBottom: 16,
           }}>
             {preview.alcanzada ? (
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.okText }}>🎉 Ya alcanzaste la meta</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.okText }}>Meta alcanzada</div>
             ) : preview.nuncaLlega ? (
               <div style={{ fontSize: 12, color: C.malText, lineHeight: 1.5 }}>
                 Te faltan {fmt(preview.faltante)}, pero sin aporte por quincena esta cuenta no avanza.
@@ -179,7 +181,7 @@ function ModalCuenta({ cuentaEditar, bancosExistentes, onGuardar, onCerrar }: {
         <button onClick={guardar} disabled={!valido}
           style={{
             width: '100%', padding: '14px', borderRadius: 12, border: 'none',
-            background: valido ? C.headerA : C.linea, color: valido ? '#fff' : C.ink3,
+            background: valido ? C.acento : C.linea, color: valido ? '#fff' : C.ink3,
             fontSize: 14, fontWeight: 700, cursor: valido ? 'pointer' : 'default',
           }}>
           {cuentaEditar ? 'Guardar cambios' : 'Agregar cuenta'}
@@ -215,8 +217,10 @@ function ModalAporte({ cuenta, onGuardar, onCerrar }: {
         boxShadow: '0 -4px 30px rgba(0,0,0,0.15)',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-          <span style={{ fontSize: 16, fontWeight: 700, color: C.ink1 }}>{cuenta.emoji} {cuenta.banco}</span>
-          <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: C.ink3 }}>✕</button>
+          <span style={{ fontSize: 16, fontWeight: 700, color: C.ink1, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Icono nombre={cuenta.emoji} size={19} /> {cuenta.banco}
+          </span>
+          <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}><Icono nombre="cerrar" size={17} /></button>
         </div>
 
         <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
@@ -224,8 +228,8 @@ function ModalAporte({ cuenta, onGuardar, onCerrar }: {
             <button key={txt as string} onClick={() => setRetiro(esRetiro as boolean)}
               style={{
                 flex: 1, padding: '9px', borderRadius: 10, border: '1.5px solid',
-                borderColor: retiro === esRetiro ? C.headerA : C.linea,
-                background: retiro === esRetiro ? C.headerA : C.hoja,
+                borderColor: retiro === esRetiro ? C.acento : C.linea,
+                background: retiro === esRetiro ? C.acento : C.hoja,
                 color: retiro === esRetiro ? '#fff' : C.ink2,
                 fontSize: 12, fontWeight: 600, cursor: 'pointer',
               }}>
@@ -289,37 +293,37 @@ function DetalleCuenta({ cuenta, onCerrar, onEditar, onAportar, onEliminar }: {
         boxShadow: '0 -4px 30px rgba(0,0,0,0.18)',
       }}>
         <div style={{
-          background: `linear-gradient(168deg, ${C.headerA} 0%, ${C.headerB} 100%)`,
-          color: '#fff', padding: '20px 20px 24px', borderRadius: '22px 22px 0 0',
+          background: C.canvas,
+          color: C.ink1, padding: '20px 20px 24px', borderRadius: '22px 22px 0 0',
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: 26 }}>{cuenta.emoji}</span>
+              <span style={{ color: C.ink2, display: 'flex' }}><Icono nombre={cuenta.emoji} size={24} /></span>
               <div>
                 <div style={{ fontSize: 17, fontWeight: 800 }}>{cuenta.banco}</div>
-                <div style={{ fontSize: 11, color: C.onDarkLabel, marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: C.inkHead, marginTop: 2 }}>
                   {cuenta.alias ? `${cuenta.alias} · ` : ''}{fmt(cuenta.aporte_quincenal)} por quincena
                 </div>
               </div>
             </div>
-            <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: C.onDarkLabel }}>✕</button>
+            <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}><Icono nombre="cerrar" size={17} /></button>
           </div>
 
           <div style={{ marginTop: 18 }}>
-            <div style={{ fontSize: 11, color: C.onDarkLabel }}>Saldo actual</div>
+            <div style={{ fontSize: 11, color: C.inkHead }}>Saldo actual</div>
             <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: -1.4, marginTop: 3, ...CIFRAS }}>{fmt(cuenta.saldo)}</div>
           </div>
 
           {!p.sinMeta && (
             <div style={{ marginTop: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: C.onDarkSub, marginBottom: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: C.ink2, marginBottom: 6 }}>
                 <span>{p.porcentaje.toFixed(0)}% de {fmt(cuenta.meta!)}</span>
-                <span>{p.alcanzada ? '🎉 meta alcanzada' : `faltan ${fmt(p.faltante)}`}</span>
+                <span>{p.alcanzada ? 'meta alcanzada' : `faltan ${fmt(p.faltante)}`}</span>
               </div>
-              <div style={{ background: 'rgba(255,255,255,0.14)', borderRadius: 10, height: 7, overflow: 'hidden' }}>
+              <div style={{ background: C.pista, borderRadius: 10, height: 7, overflow: 'hidden' }}>
                 <div style={{
                   height: '100%', borderRadius: 10, width: `${p.porcentaje}%`,
-                  background: C.onDarkOk, transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
+                  background: C.ok, transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
                 }} />
               </div>
             </div>
@@ -375,7 +379,7 @@ function DetalleCuenta({ cuenta, onCerrar, onEditar, onAportar, onEliminar }: {
 
           <button onClick={onAportar}
             style={{ width: '100%', padding: 14, borderRadius: 14, border: 'none', background: C.ok, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', marginBottom: 8 }}>
-            💰 Registrar aporte o retiro
+            Registrar aporte o retiro
           </button>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={onEditar}
@@ -454,29 +458,29 @@ export default function AhorrosClient() {
 
       {/* Header */}
       <div style={{
-        background: `linear-gradient(168deg, ${C.headerA} 0%, ${C.headerB} 100%)`,
-        color: '#fff', padding: '52px 22px 32px', borderRadius: '0 0 30px 30px',
+        background: C.canvas,
+        color: C.ink1, padding: '48px 22px 26px',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Link href="/recurrentes" style={{ color: C.onDarkSub, textDecoration: 'none', fontSize: 13 }}>
-            ← Pagos fijos
+          <Link href={INICIO} style={{ color: C.ink2, textDecoration: 'none', fontSize: 13, display: 'flex', alignItems: 'center', gap: 5 }}>
+            <Icono nombre="atras" size={15} /> Inicio
           </Link>
           <button onClick={() => { setEditar(undefined); setForm(true) }}
-            style={{ background: 'none', border: 'none', padding: 0, color: C.onDarkSub, fontSize: 13, cursor: 'pointer' }}>
-            + Nueva cuenta
+            style={{ background: 'none', border: 'none', padding: 0, color: C.ink2, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
+            <Icono nombre="mas" size={14} /> Nueva cuenta
           </button>
         </div>
 
         <div style={{ marginTop: 30 }}>
-          <div style={{ fontSize: 12, color: C.onDarkLabel }}>
+          <div style={{ fontSize: 12, color: C.inkHead }}>
             Ahorrado · {resumen.cuentas} cuenta{resumen.cuentas === 1 ? '' : 's'} en {resumen.bancos} banco{resumen.bancos === 1 ? '' : 's'}
           </div>
           <div style={{ fontSize: 46, fontWeight: 800, letterSpacing: -2, lineHeight: 1.05, marginTop: 6, ...CIFRAS }}>
             {fmt(resumen.totalSaldo)}
           </div>
           {resumen.totalMeta > 0 && (
-            <div style={{ fontSize: 13, color: C.onDarkSub, marginTop: 8 }}>
-              de <b style={{ color: C.onDarkOk, fontWeight: 600 }}>{fmt(resumen.totalMeta)}</b> en metas
+            <div style={{ fontSize: 13, color: C.ink2, marginTop: 8 }}>
+              de <b style={{ color: C.okText, fontWeight: 600 }}>{fmt(resumen.totalMeta)}</b> en metas
               {resumen.fechaUltimaMeta && <> · completas en {fmtMes(resumen.fechaUltimaMeta)}</>}
             </div>
           )}
@@ -484,13 +488,13 @@ export default function AhorrosClient() {
 
         {resumen.totalMeta > 0 && (
           <div style={{ marginTop: 26 }}>
-            <div style={{ background: 'rgba(255,255,255,0.14)', borderRadius: 10, height: 5, overflow: 'hidden' }}>
+            <div style={{ background: C.pista, borderRadius: 10, height: 5, overflow: 'hidden' }}>
               <div style={{
                 height: '100%', borderRadius: 10, width: `${resumen.porcentaje}%`,
-                background: C.onDarkOk, transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
+                background: C.ok, transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
               }} />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: C.onDarkLabel, marginTop: 9 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: C.inkHead, marginTop: 9 }}>
               <span>{fmt(resumen.totalAporteQuincenal)} por quincena</span>
               <span>{resumen.porcentaje.toFixed(0)}%</span>
             </div>
@@ -502,14 +506,16 @@ export default function AhorrosClient() {
       <div style={{ padding: '16px 14px 0' }}>
         {cuentas.length === 0 ? (
           <div style={{ background: C.hoja, borderRadius: 20, padding: '32px 24px', textAlign: 'center' }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>🏦</div>
+            <div style={{ display: 'flex', justifyContent: 'center', color: C.chevron, marginBottom: 14 }}>
+              <Icono nombre="banco" size={38} trazo={1.3} />
+            </div>
             <div style={{ fontSize: 15, fontWeight: 700, color: C.ink1, marginBottom: 6 }}>Sin cuentas todavía</div>
             <div style={{ fontSize: 12, color: C.ink3, lineHeight: 1.6, marginBottom: 18 }}>
               Agrega tus cuentas de ahorro por banco y te llevo el saldo, la meta
               y en qué quincena la alcanzas.
             </div>
             <button onClick={() => { setEditar(undefined); setForm(true) }}
-              style={{ padding: '12px 22px', borderRadius: 12, border: 'none', background: C.headerA, color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+              style={{ padding: '12px 22px', borderRadius: 12, border: 'none', background: C.acento, color: C.onDark, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
               + Agregar mi primera cuenta
             </button>
           </div>
@@ -550,7 +556,7 @@ export default function AhorrosClient() {
                           background: C.relleno, display: 'flex', alignItems: 'center',
                           justifyContent: 'center', fontSize: 16,
                         }}>
-                          {c.emoji}
+                          <Icono nombre={c.emoji} size={19} />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: 14, fontWeight: 500, color: C.ink1 }}>
@@ -559,7 +565,7 @@ export default function AhorrosClient() {
                           <div style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>
                             {c.aporte_quincenal > 0 ? `${fmt(c.aporte_quincenal)} por quincena` : 'sin aporte fijo'}
                             {!p.sinMeta && !p.alcanzada && !p.nuncaLlega && ` · meta ${fmtMes(p.fechaMeta)}`}
-                            {p.alcanzada && ' · 🎉 meta alcanzada'}
+                            {p.alcanzada && ' · meta alcanzada'}
                           </div>
                         </div>
                         <span style={{ fontSize: 14, fontWeight: 600, color: C.ink1, ...CIFRAS }}>{fmt(c.saldo)}</span>

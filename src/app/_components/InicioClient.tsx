@@ -7,6 +7,7 @@ import type { CuentaAhorro } from '@/types/ahorros'
 import { resumenDeudas } from '@/lib/deudas-calc'
 import { getNextQuincena } from '@/lib/quincenas'
 import { C, CIFRAS } from '@/lib/colores'
+import { Icono } from './Iconos'
 
 const MESES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -21,7 +22,7 @@ function fmt(n: number) {
 // qué número pintar a la derecha.
 interface Tarjeta {
   ruta: string
-  emoji: string
+  icono: string
   nombre: string
   sub: string
   valor: string
@@ -53,14 +54,14 @@ export default function InicioClient() {
   const tarjetas: Tarjeta[] = [
     {
       ruta: '/recurrentes',
-      emoji: '📋',
+      icono: 'lista',
       nombre: 'Pagos fijos',
       sub: `Quincena del ${quincena.getDate()} de ${MESES[quincena.getMonth()]}`,
       valor: '',
     },
     {
       ruta: '/deudas',
-      emoji: '💳',
+      icono: 'tarjeta',
       nombre: 'Deudas',
       sub: !listo ? ' ' : deudas.length === 0
         ? 'Sin deudas registradas'
@@ -69,7 +70,7 @@ export default function InicioClient() {
     },
     {
       ruta: '/ahorros',
-      emoji: '💰',
+      icono: 'ahorro',
       nombre: 'Ahorros',
       sub: !listo ? ' ' : cuentas.length === 0
         ? 'Sin cuentas registradas'
@@ -83,12 +84,11 @@ export default function InicioClient() {
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div style={{
-        background: `linear-gradient(168deg, ${C.headerA} 0%, ${C.headerB} 100%)`,
-        color: C.onDark,
-        padding: '56px 22px 30px',
-        borderRadius: '0 0 30px 30px',
+        background: C.canvas,
+        color: C.ink1,
+        padding: '56px 22px 24px',
       }}>
-        <div style={{ fontSize: 12, color: C.onDarkLabel }}>Mis finanzas</div>
+        <div style={{ fontSize: 12, color: C.inkHead }}>Mis finanzas</div>
         <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.6, marginTop: 6 }}>
           ¿Qué vemos hoy?
         </div>
@@ -97,10 +97,10 @@ export default function InicioClient() {
       {/* ── Hoja con los tres módulos ──────────────────────────────────────── */}
       <div style={{
         background: C.hoja,
-        margin: '-16px 14px 0',
+        margin: '0 14px',
         borderRadius: 20,
         overflow: 'hidden',
-        boxShadow: '0 2px 14px rgba(10,16,36,0.08)',
+        border: `1px solid ${C.linea}`,
       }}>
         {tarjetas.map((t, i) => (
           <Link
@@ -118,9 +118,9 @@ export default function InicioClient() {
             <div style={{
               width: 44, height: 44, borderRadius: 14, flexShrink: 0,
               background: C.relleno, display: 'flex',
-              alignItems: 'center', justifyContent: 'center', fontSize: 21,
+              alignItems: 'center', justifyContent: 'center', color: C.ink2,
             }}>
-              {t.emoji}
+              <Icono nombre={t.icono} size={21} />
             </div>
 
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -133,7 +133,9 @@ export default function InicioClient() {
                 {t.valor}
               </div>
             )}
-            <span style={{ color: C.chevron, fontSize: 17, marginLeft: 2 }}>›</span>
+            <span style={{ color: C.chevron, display: 'flex', marginLeft: 2 }}>
+              <Icono nombre="chevron" size={15} />
+            </span>
           </Link>
         ))}
       </div>

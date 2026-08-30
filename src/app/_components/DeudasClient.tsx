@@ -5,6 +5,9 @@ import { useState, useEffect, useMemo } from 'react'
 import type { Deuda, DeudaTipo } from '@/types/deudas'
 import { proyectarDeuda, resumenDeudas, ordenarEstrategia, type ProyeccionDeuda } from '@/lib/deudas-calc'
 import { INGRESO_QUINCENAL } from '@/lib/pagos-fijos-data'
+import { INICIO } from '@/lib/modulos'
+import { C, CIFRAS } from '@/lib/colores'
+import { Icono, ICONOS_DEUDAS } from './Iconos'
 
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 const STORAGE_DEUDAS = 'deudas_lista'
@@ -48,7 +51,7 @@ const TIPO_CONFIG: Record<DeudaTipo, { label: string; color: string }> = {
 
 const TIPOS: DeudaTipo[] = ['tarjeta', 'prestamo', 'personal', 'otro']
 
-const EMOJIS_DEUDA = ['💳','🏦','🚗','🏠','🎓','📱','💻','🛋️','🩺','🤝','📄','✈️','🛠️','💸']
+
 
 const ATAJOS_ABONO = [25, 50, 100, 200]
 
@@ -73,7 +76,7 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
 }) {
   const [form, setForm] = useState<FormDeuda>({
     nombre:         deudaEditar?.nombre ?? '',
-    emoji:          deudaEditar?.emoji ?? '💳',
+    emoji:          deudaEditar?.emoji ?? 'tarjeta',
     tipo:           deudaEditar?.tipo ?? 'tarjeta',
     saldo:          deudaEditar ? String(deudaEditar.saldo) : '',
     pago_mensual:   deudaEditar ? String(deudaEditar.pago_mensual) : '',
@@ -139,7 +142,7 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <span style={{ fontSize: 16, fontWeight: 700 }}>{deudaEditar ? 'Editar deuda' : 'Nueva deuda'}</span>
-          <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#999' }}>✕</button>
+          <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}><Icono nombre="cerrar" size={17} /></button>
         </div>
 
         {/* Emoji */}
@@ -149,13 +152,13 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
             onClick={() => setShowEmojis(v => !v)}
             style={{ fontSize: 28, background: '#F5F5F7', border: 'none', borderRadius: 12, padding: '8px 14px', cursor: 'pointer' }}
           >
-            {form.emoji}
+            <Icono nombre={form.emoji} size={22} />
           </button>
           {showEmojis && (
             <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {EMOJIS_DEUDA.map(e => (
+              {ICONOS_DEUDAS.map(e => (
                 <button key={e} onClick={() => { setForm(f => ({ ...f, emoji: e })); setShowEmojis(false) }}
-                  style={{ fontSize: 22, background: form.emoji === e ? '#FFE8E8' : '#F5F5F7', border: 'none', borderRadius: 8, padding: '4px 8px', cursor: 'pointer' }}>
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: form.emoji === e ? C.ink1 : C.ink3, background: form.emoji === e ? C.linea : C.relleno, border: 'none', borderRadius: 9, padding: '8px', cursor: 'pointer' }}>
                   {e}
                 </button>
               ))}
@@ -256,7 +259,7 @@ function ModalDeuda({ deudaEditar, onGuardar, onCerrar }: {
           }}>
             {preview.nuncaTermina ? (
               <div style={{ fontSize: 12, color: '#991B1B', lineHeight: 1.5 }}>
-                ⚠️ Con {fmt(pagoNum)} al mes esta deuda <b>nunca se termina</b>: solo el interés del
+                Con {fmt(pagoNum)} al mes esta deuda <b>nunca se termina</b>: solo el interés del
                 primer mes es {fmt(preview.interesPrimerMes)}. Sube el abono.
               </div>
             ) : (
@@ -316,8 +319,10 @@ function ModalAbono({ deuda, montoInicial, onGuardar, onCerrar }: {
         zIndex: 600, boxShadow: '0 -4px 30px rgba(0,0,0,0.15)',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-          <span style={{ fontSize: 16, fontWeight: 700 }}>{deuda.emoji} Registrar abono</span>
-          <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#999' }}>✕</button>
+          <span style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, color: C.ink1 }}>
+            <Icono nombre={deuda.emoji} size={19} /> Registrar abono
+          </span>
+          <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}><Icono nombre="cerrar" size={17} /></button>
         </div>
 
         <div style={{ fontSize: 11, color: '#888', marginBottom: 6, fontWeight: 600 }}>MONTO ($)</div>
@@ -343,7 +348,7 @@ function ModalAbono({ deuda, montoInicial, onGuardar, onCerrar }: {
         <div style={{ background: '#F5F5F7', borderRadius: 12, padding: '12px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 12, color: '#666' }}>Saldo después del abono</span>
           <span style={{ fontSize: 14, fontWeight: 800, color: nuevoSaldo === 0 ? '#1D9E75' : '#111' }}>
-            {nuevoSaldo === 0 ? '🎉 ' : ''}{fmt(nuevoSaldo)}
+            {fmt(nuevoSaldo)}
           </span>
         </div>
 
@@ -416,44 +421,50 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
       <div onClick={onCerrar} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 200 }} />
       <div style={{
         position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
-        width: '100%', maxWidth: 480, background: '#F2F3F7',
+        width: '100%', maxWidth: 480, background: C.canvas,
         borderRadius: '22px 22px 0 0', zIndex: 300,
         boxShadow: '0 -4px 30px rgba(0,0,0,0.18)',
         maxHeight: '92vh', overflowY: 'auto',
       }}>
         {/* Cabecera */}
-        <div style={{
-          background: 'linear-gradient(160deg, #0D1B3E 0%, #1A1A2E 100%)',
-          color: '#fff', padding: '20px 20px 22px', borderRadius: '22px 22px 0 0',
-        }}>
+        <div style={{ background: C.canvas, color: C.ink1, padding: '20px 20px 22px', borderRadius: '22px 22px 0 0' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: 26 }}>{deuda.emoji}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+              <div style={{
+                width: 40, height: 40, borderRadius: 13, background: C.hoja,
+                border: `1px solid ${C.linea}`, color: TIPO_CONFIG[deuda.tipo].color,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Icono nombre={deuda.emoji} size={21} />
+              </div>
               <div>
-                <div style={{ fontSize: 17, fontWeight: 800 }}>{deuda.nombre}</div>
-                <div style={{ fontSize: 11, opacity: 0.5, marginTop: 2 }}>
+                <div style={{ fontSize: 17, fontWeight: 800, color: C.ink1 }}>{deuda.nombre}</div>
+                <div style={{ fontSize: 11, color: C.inkHead, marginTop: 2 }}>
                   {TIPO_CONFIG[deuda.tipo].label}
                   {deuda.acreedor ? ` · ${deuda.acreedor}` : ''}
                   {deuda.tasa_anual > 0 ? ` · ${deuda.tasa_anual}% anual` : ' · sin interés'}
                 </div>
               </div>
             </div>
-            <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: 'rgba(255,255,255,0.5)' }}>✕</button>
+            <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}>
+              <Icono nombre="cerrar" size={17} />
+            </button>
           </div>
 
           <div style={{ marginTop: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 10, opacity: 0.45, fontWeight: 700, letterSpacing: 1 }}>SALDO PENDIENTE</span>
+              <span style={{ fontSize: 10, color: C.inkHead, fontWeight: 700, letterSpacing: 1 }}>SALDO PENDIENTE</span>
               {!editSaldo && (
                 <button
                   onClick={abrirEditSaldo}
                   style={{
-                    background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: 8,
-                    color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: 600,
-                    padding: '4px 10px', cursor: 'pointer',
+                    background: C.hoja, border: `1px solid ${C.linea}`, borderRadius: 8,
+                    color: C.ink2, fontSize: 11, fontWeight: 600,
+                    padding: '4px 10px 4px 8px', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: 4,
                   }}
                 >
-                  ✏️ Corregir
+                  <Icono nombre="lapiz" size={12} /> Corregir
                 </button>
               )}
             </div>
@@ -461,7 +472,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
             {editSaldo ? (
               <div style={{ marginTop: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: 26, fontWeight: 900, opacity: 0.4 }}>$</span>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: C.chevron }}>$</span>
                   <input
                     type="number" min="0" step="0.01" inputMode="decimal" autoFocus
                     value={saldoDraft}
@@ -471,10 +482,10 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
                       if (e.key === 'Escape') setEditSaldo(false)
                     }}
                     style={{
-                      flex: 1, minWidth: 0, background: 'transparent', color: '#fff',
-                      border: 'none', borderBottom: '2px solid rgba(255,255,255,0.35)',
-                      outline: 'none', fontSize: 30, fontWeight: 900, letterSpacing: -1,
-                      padding: '0 0 2px', fontVariantNumeric: 'tabular-nums',
+                      flex: 1, minWidth: 0, background: 'transparent', color: C.ink1,
+                      border: 'none', borderBottom: `2px solid ${C.pista}`,
+                      outline: 'none', fontSize: 30, fontWeight: 800, letterSpacing: -1,
+                      padding: '0 0 2px', ...CIFRAS,
                     }}
                   />
                 </div>
@@ -483,7 +494,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
                     onClick={guardarSaldo}
                     style={{
                       flex: 1, padding: '9px', borderRadius: 10, border: 'none',
-                      background: '#1D9E75', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                      background: C.ok, color: C.onDark, fontSize: 12, fontWeight: 700, cursor: 'pointer',
                     }}
                   >
                     Guardar
@@ -491,20 +502,20 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
                   <button
                     onClick={() => setEditSaldo(false)}
                     style={{
-                      flex: 1, padding: '9px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.25)',
-                      background: 'transparent', color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                      flex: 1, padding: '9px', borderRadius: 10, border: `1px solid ${C.linea}`,
+                      background: C.hoja, color: C.ink2, fontSize: 12, fontWeight: 600, cursor: 'pointer',
                     }}
                   >
                     Cancelar
                   </button>
                 </div>
-                <div style={{ fontSize: 10, opacity: 0.45, marginTop: 8, lineHeight: 1.4 }}>
+                <div style={{ fontSize: 10, color: C.ink3, marginTop: 8, lineHeight: 1.4 }}>
                   Para cuadrar con lo que dice el banco. Si lo que hiciste fue pagar,
                   usa mejor “Registrar abono”.
                 </div>
               </div>
             ) : (
-              <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: -1, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: -1, marginTop: 2, color: C.ink1, ...CIFRAS }}>
                 {fmt(deuda.saldo)}
               </div>
             )}
@@ -512,20 +523,18 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
 
           {/* Progreso */}
           <div style={{ marginTop: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, opacity: 0.55, marginBottom: 5 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: C.inkHead, marginBottom: 5 }}>
               <span>Pagado {fmt(pagado)}</span>
               <span>{pct.toFixed(0)}% de {fmt(original)}</span>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: 10, height: 8, overflow: 'hidden' }}>
+            <div style={{ background: C.pista, borderRadius: 10, height: 8, overflow: 'hidden' }}>
               <div style={{
-                height: '100%', borderRadius: 10, width: `${pct}%`,
-                background: 'linear-gradient(90deg, #1D9E75, #4AE8A2)',
+                height: '100%', borderRadius: 10, width: `${pct}%`, background: C.ok,
                 transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
               }} />
             </div>
           </div>
         </div>
-
         <div style={{ padding: '14px 14px 32px' }}>
           {/* Aviso: el abono no cubre intereses */}
           {base.nuncaTermina && (
@@ -533,7 +542,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
               background: '#FEE2E2', border: '1px solid #FCA5A5', borderRadius: 14,
               padding: '13px 15px', marginBottom: 10, fontSize: 12, color: '#991B1B', lineHeight: 1.5,
             }}>
-              ⚠️ <b>Esta deuda no baja.</b> El interés del primer mes es {fmt(base.interesPrimerMes)} y
+              <b>Esta deuda no baja.</b> El interés del primer mes es {fmt(base.interesPrimerMes)} y
               estás abonando {fmt(deuda.pago_mensual)}. Necesitas pagar más que el interés para
               que el saldo empiece a bajar.
             </div>
@@ -588,7 +597,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
                   onClick={() => setAbono('')}
                   style={{ background: 'none', border: 'none', color: '#bbb', fontSize: 15, cursor: 'pointer', padding: 0 }}
                 >
-                  ✕
+                  <Icono nombre="cerrar" size={14} />
                 </button>
               )}
             </div>
@@ -631,7 +640,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
 
                 {saldoDespues === 0 ? (
                   <div style={{ background: '#E8F8F2', borderRadius: 12, padding: '12px 14px' }}>
-                    <div style={{ fontSize: 13, fontWeight: 800, color: '#1D9E75', marginBottom: 4 }}>🎉 La saldas completa</div>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: C.okText, marginBottom: 4 }}>La saldas completa</div>
                     <div style={{ fontSize: 11, color: '#3B7A63', lineHeight: 1.5 }}>
                       Con {fmt(abonoAplicado)} cubres todo lo que queda
                       {interesAhorrado > 0.01 ? <> y te ahorras <b>{fmt(interesAhorrado)}</b> en intereses</> : null}.
@@ -673,7 +682,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
                     fontSize: 13, fontWeight: 700, cursor: 'pointer',
                   }}
                 >
-                  💸 Registrar este abono
+                  Registrar este abono
                 </button>
               </>
             )}
@@ -747,7 +756,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
               cursor: 'pointer', marginBottom: 8,
             }}
           >
-            💸 Registrar abono
+            Registrar abono
           </button>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
@@ -757,7 +766,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
                 background: '#fff', color: '#333', fontSize: 13, fontWeight: 600, cursor: 'pointer',
               }}
             >
-              ✏️ Editar
+              Editar
             </button>
             <button
               onClick={() => { if (confirmar) onEliminar(); else { setConfirmar(true); setTimeout(() => setConfirmar(false), 3000) } }}
@@ -768,7 +777,7 @@ function DetalleDeuda({ deuda, onCerrar, onEditar, onAbonar, onAjustarSaldo, onE
                 fontSize: 13, fontWeight: 700, cursor: 'pointer',
               }}
             >
-              {confirmar ? '¿Seguro? Eliminar' : '🗑️ Eliminar'}
+              {confirmar ? '¿Seguro? Eliminar' : 'Eliminar'}
             </button>
           </div>
         </div>
@@ -800,7 +809,7 @@ function DeudaCard({ deuda, onClick }: { deuda: Deuda; onClick: () => void }) {
           background: config.color + '14',
           display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
         }}>
-          {deuda.emoji}
+          <Icono nombre={deuda.emoji} size={20} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: '#111' }}>{deuda.nombre}</div>
@@ -828,7 +837,7 @@ function DeudaCard({ deuda, onClick }: { deuda: Deuda; onClick: () => void }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         {proy.nuncaTermina ? (
           <span style={{ fontSize: 11, color: '#DC2626', fontWeight: 600 }}>
-            ⚠️ El abono no cubre los intereses
+            El abono no cubre los intereses
           </span>
         ) : (
           <span style={{ fontSize: 11, color: '#666' }}>
@@ -923,62 +932,57 @@ export default function DeudasClient() {
     : 0
 
   return (
-    <div style={{ maxWidth: 480, margin: '0 auto', paddingBottom: 40, background: '#F2F3F7', minHeight: '100vh' }}>
+    <div style={{ maxWidth: 480, margin: '0 auto', paddingBottom: 40, background: C.canvas, minHeight: '100vh' }}>
 
       {/* ── HEADER ─────────────────────────────────────────────────────────── */}
-      <div style={{
-        background: 'linear-gradient(160deg, #3B0D1B 0%, #1A1A2E 45%, #22103A 100%)',
-        color: '#fff', padding: '52px 20px 28px', borderRadius: '0 0 28px 28px',
-        boxShadow: '0 8px 32px rgba(13,27,62,0.35)',
-      }}>
+      <div style={{ background: C.canvas, color: C.ink1, padding: '48px 20px 20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Link href="/recurrentes" style={{
-            color: 'rgba(255,255,255,0.5)', textDecoration: 'none', fontSize: 13,
-            display: 'flex', alignItems: 'center', gap: 4,
+          <Link href={INICIO} style={{
+            color: C.ink2, textDecoration: 'none', fontSize: 13,
+            display: 'flex', alignItems: 'center', gap: 5,
           }}>
-            ← Pagos fijos
+            <Icono nombre="atras" size={15} /> Inicio
           </Link>
           <button
             onClick={() => { setDeudaEditar(undefined); setMostrarForm(true) }}
             style={{
-              background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)',
-              color: 'rgba(255,255,255,0.85)', borderRadius: 20, padding: '5px 13px',
-              fontSize: 12, fontWeight: 600, cursor: 'pointer', backdropFilter: 'blur(8px)',
+              background: C.hoja, border: `1px solid ${C.linea}`, color: C.ink2,
+              borderRadius: 20, padding: '6px 13px 6px 10px',
+              fontSize: 12, fontWeight: 600, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: 5,
             }}
           >
-            + Nueva deuda
+            <Icono nombre="mas" size={14} /> Nueva deuda
           </button>
         </div>
 
-        <div style={{ marginTop: 16, marginBottom: 20 }}>
-          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.5, opacity: 0.4, textTransform: 'uppercase', marginBottom: 4 }}>
+        <div style={{ marginTop: 18, marginBottom: 18 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.2, color: C.inkHead, textTransform: 'uppercase', marginBottom: 5 }}>
             {deudas.length === 0
               ? 'Sin deudas registradas'
               : `${deudas.length} deuda${deudas.length > 1 ? 's' : ''} · ${fmt(resumen.totalMensual)} al mes`}
           </div>
-          <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1 }}>Deudas</div>
+          <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.5, lineHeight: 1, color: C.ink1 }}>
+            Deudas
+          </div>
         </div>
 
         {/* Progreso global */}
         {deudas.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <span style={{ fontSize: 12, opacity: 0.55 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
+              <span style={{ fontSize: 12, color: C.inkHead }}>
                 {fmt(resumen.totalPagado)} pagado de {fmt(resumen.totalOriginal)}
               </span>
-              <span style={{
-                fontSize: 15, fontWeight: 800,
-                background: 'rgba(255,255,255,0.08)', borderRadius: 20, padding: '2px 10px',
-              }}>
+              <span style={{ fontSize: 13, fontWeight: 800, color: C.okText, ...CIFRAS }}>
                 {resumen.porcentajePagado.toFixed(0)}%
               </span>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, height: 9, overflow: 'hidden' }}>
+            <div style={{ background: C.pista, borderRadius: 10, height: 8, overflow: 'hidden' }}>
               <div style={{
                 height: '100%', borderRadius: 10, width: `${resumen.porcentajePagado}%`,
-                background: 'linear-gradient(90deg, #1D9E75, #4AE8A2)',
+                background: C.ok,
                 transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
-                boxShadow: resumen.porcentajePagado > 0 ? '0 0 12px rgba(74,232,162,0.4)' : 'none',
               }} />
             </div>
           </div>
@@ -986,26 +990,20 @@ export default function DeudasClient() {
 
         {/* Tarjetas */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <div style={{
-            background: 'rgba(229,57,53,0.12)', border: '1px solid rgba(229,57,53,0.28)',
-            borderRadius: 16, padding: '14px 16px', backdropFilter: 'blur(12px)',
-          }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1, color: '#FF8A85', marginBottom: 6 }}>DEBES EN TOTAL</div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: '#FF8A85', lineHeight: 1, letterSpacing: -0.5 }}>
+          <div style={{ background: C.hoja, border: `1px solid ${C.linea}`, borderRadius: 16, padding: '14px 16px' }}>
+            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1, color: C.inkHead, marginBottom: 6 }}>DEBES EN TOTAL</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: C.ink1, lineHeight: 1, letterSpacing: -0.5, ...CIFRAS }}>
               {fmt(resumen.totalSaldo)}
             </div>
-            <div style={{ fontSize: 10, opacity: 0.4, marginTop: 4 }}>saldo pendiente</div>
+            <div style={{ fontSize: 10, color: C.ink3, marginTop: 4 }}>saldo pendiente</div>
           </div>
 
-          <div style={{
-            background: 'rgba(74,232,162,0.1)', border: '1px solid rgba(74,232,162,0.25)',
-            borderRadius: 16, padding: '14px 16px', backdropFilter: 'blur(12px)',
-          }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1, color: '#4AE8A2', marginBottom: 6 }}>LIBRE DE DEUDAS</div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: '#4AE8A2', lineHeight: 1, letterSpacing: -0.5 }}>
+          <div style={{ background: C.hoja, border: `1px solid ${C.linea}`, borderRadius: 16, padding: '14px 16px' }}>
+            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1, color: C.inkHead, marginBottom: 6 }}>LIBRE DE DEUDAS</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: C.okText, lineHeight: 1, letterSpacing: -0.5 }}>
               {resumen.algunaSinFin && !resumen.fechaLibertad ? '—' : fmtMes(resumen.fechaLibertad)}
             </div>
-            <div style={{ fontSize: 10, opacity: 0.4, marginTop: 4 }}>
+            <div style={{ fontSize: 10, color: C.ink3, marginTop: 4 }}>
               {resumen.mesesMax > 0 ? `en ${fmtDuracion(resumen.mesesMax)}` : 'si sigues así'}
             </div>
           </div>
@@ -1013,7 +1011,7 @@ export default function DeudasClient() {
 
         {/* Píldoras */}
         {deudas.length > 0 && (
-          <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
+          <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
             {[
               { label: 'Al mes', value: fmt(resumen.totalMensual) },
               { label: 'Por quincena', value: fmt(resumen.totalMensual / 2) },
@@ -1021,11 +1019,11 @@ export default function DeudasClient() {
               { label: 'Del ingreso', value: `${porcentajeIngreso.toFixed(0)}%` },
             ].map(({ label, value }) => (
               <div key={label} style={{
-                flex: 1, background: 'rgba(255,255,255,0.06)', borderRadius: 10,
-                padding: '7px 6px', textAlign: 'center', border: '1px solid rgba(255,255,255,0.07)',
+                flex: 1, background: C.hoja, borderRadius: 10,
+                padding: '7px 6px', textAlign: 'center', border: `1px solid ${C.linea}`,
               }}>
-                <div style={{ fontSize: 9, opacity: 0.45, marginBottom: 2 }}>{label}</div>
-                <div style={{ fontSize: 11, fontWeight: 700 }}>{value}</div>
+                <div style={{ fontSize: 9, color: C.inkHead, marginBottom: 2 }}>{label}</div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: C.ink1, ...CIFRAS }}>{value}</div>
               </div>
             ))}
           </div>
@@ -1036,7 +1034,9 @@ export default function DeudasClient() {
       <div style={{ padding: '14px 14px 0' }}>
         {!loaded ? null : deudas.length === 0 ? (
           <div style={{ background: '#fff', borderRadius: 18, padding: '32px 24px', textAlign: 'center', boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>💳</div>
+            <div style={{ display: 'flex', justifyContent: 'center', color: C.chevron, marginBottom: 14 }}>
+              <Icono nombre="tarjeta" size={38} trazo={1.3} />
+            </div>
             <div style={{ fontSize: 15, fontWeight: 700, color: '#111', marginBottom: 6 }}>Todavía no hay deudas</div>
             <div style={{ fontSize: 12, color: '#888', lineHeight: 1.6, marginBottom: 18 }}>
               Agrega cuánto debes y cuánto abonas al mes. Te calculo en qué fecha terminas de

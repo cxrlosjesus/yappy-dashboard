@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { C } from '@/lib/colores'
+import { Icono } from '@/app/_components/Iconos'
 
 export default function NotFound() {
   return (
@@ -12,7 +13,9 @@ export default function NotFound() {
         padding: '30px 24px', textAlign: 'center',
         boxShadow: '0 2px 20px rgba(10,16,36,0.08)',
       }}>
-        <div style={{ fontSize: 34, marginBottom: 14 }}>🧭</div>
+        <div style={{ display: 'flex', justifyContent: 'center', color: C.chevron, marginBottom: 16 }}>
+          <Icono nombre="brujula" size={34} trazo={1.4} />
+        </div>
         <div style={{ fontSize: 17, fontWeight: 800, color: C.ink1 }}>
           Aquí no hay nada
         </div>
@@ -23,7 +26,7 @@ export default function NotFound() {
           href="/"
           style={{
             display: 'block', marginTop: 22, padding: '13px', borderRadius: 12,
-            background: C.headerA, color: C.onDark,
+            background: C.acento, color: C.onDark,
             fontSize: 14, fontWeight: 700, textDecoration: 'none',
           }}
         >

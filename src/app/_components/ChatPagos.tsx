@@ -2,6 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react'
 import type { PagoFijo } from '@/types/pagos-fijos'
+import { C } from '@/lib/colores'
+import { Icono } from './Iconos'
 
 interface Mensaje {
   rol: 'user' | 'assistant'
@@ -26,7 +28,7 @@ function MensajeBurbuja({ mensaje }: { mensaje: Mensaje }) {
       {!esUser && (
         <div style={{
           width: 28, height: 28, borderRadius: '50%',
-          background: '#1A1A2E', color: '#fff',
+          background: C.acento, color: '#fff',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 13, flexShrink: 0, marginRight: 8, marginTop: 2,
         }}>
@@ -150,14 +152,14 @@ export default function ChatPagos({ pagos, quincenaLabel, totalQuincena, checked
           style={{
             position: 'fixed', bottom: 24, right: 20,
             width: 52, height: 52, borderRadius: '50%',
-            background: '#1A1A2E', border: 'none', cursor: 'pointer',
+            background: C.acento, border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 22, boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
+            color: C.onDark, boxShadow: '0 4px 16px rgba(10,16,36,0.22)',
             zIndex: 100,
           }}
           title="Consultar con Claude"
         >
-          💬
+          <Icono nombre="chat" size={22} />
         </button>
       )}
 
@@ -180,7 +182,7 @@ export default function ChatPagos({ pagos, quincenaLabel, totalQuincena, checked
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{
-                width: 32, height: 32, borderRadius: '50%', background: '#1A1A2E',
+                width: 32, height: 32, borderRadius: '50%', background: C.acento,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: '#fff', fontSize: 14, fontWeight: 700,
               }}>C</div>
@@ -191,8 +193,8 @@ export default function ChatPagos({ pagos, quincenaLabel, totalQuincena, checked
             </div>
             <button
               onClick={() => setAbierto(false)}
-              style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#999', padding: 4 }}
-            >✕</button>
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}
+            ><Icono nombre="cerrar" size={17} /></button>
           </div>
 
           {/* Mensajes */}

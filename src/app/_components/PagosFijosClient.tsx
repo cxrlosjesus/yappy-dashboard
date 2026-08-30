@@ -9,6 +9,7 @@ import { cuotasDeudasQuincena } from '@/lib/deudas-calc'
 import { getNextQuincena, getAllocacion } from '@/lib/quincenas'
 import { INGRESO_QUINCENAL } from '@/lib/pagos-fijos-data'
 import { INICIO } from '@/lib/modulos'
+import { Icono, ICONOS_PAGOS } from './Iconos'
 import { C, CATEGORIA_COLOR, CIFRAS } from '@/lib/colores'
 import type { Factura } from '@/lib/facturas-queries'
 import ChatPagos from './ChatPagos'
@@ -101,7 +102,7 @@ const ORDEN: PagoFijoCategoria[] = ['transferencia', 'deuda', 'ahorro', 'variabl
 // Las deudas se administran en /deudas, no desde el editor de pagos fijos.
 const ORDEN_EDITABLE: PagoFijoCategoria[] = ORDEN.filter(c => c !== 'deuda')
 
-const EMOJIS_SUGERIDOS = ['🏠','🎓','🛡️','📱','💰','🎯','🛒','⛽','🍽️','🤖','📺','🎮','☁️','🏰','🏦','💳','🚗','💊','🐾','📦','✈️','🎵','📚','🏋️']
+
 
 // ── Formulario nuevo pago ──────────────────────────────────────────────────────
 
@@ -124,7 +125,7 @@ function ModalNuevoPago({ onGuardar, onCerrar, pagoEditar }: {
   const [form, setForm] = useState<FormNuevoPago>({
     nombre:    pagoEditar?.nombre ?? '',
     monto:     pagoEditar?.monto  ? String(pagoEditar.monto) : '',
-    emoji:     pagoEditar?.emoji  ?? '💳',
+    emoji:     pagoEditar?.emoji  ?? 'tarjeta',
     categoria: pagoEditar?.categoria ?? 'variable',
     dia_cobro: pagoEditar?.dia_cobro ? String(pagoEditar.dia_cobro) : '',
     quincenas: pagoEditar?.quincenas_restantes ? String(pagoEditar.quincenas_restantes) : '',
@@ -168,7 +169,7 @@ function ModalNuevoPago({ onGuardar, onCerrar, pagoEditar }: {
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <span style={{ fontSize: 16, fontWeight: 700 }}>{pagoEditar ? 'Editar pago' : 'Nuevo pago fijo'}</span>
-          <button onClick={onCerrar} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: C.ink3 }}>✕</button>
+          <button onClick={onCerrar} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.chevron, padding: 4 }}><Icono nombre="cerrar" size={17} /></button>
         </div>
 
         {/* Emoji picker */}
@@ -178,13 +179,13 @@ function ModalNuevoPago({ onGuardar, onCerrar, pagoEditar }: {
             onClick={() => setShowEmojis(v => !v)}
             style={{ fontSize: 28, background: C.relleno, border: 'none', borderRadius: 12, padding: '8px 14px', cursor: 'pointer' }}
           >
-            {form.emoji}
+            <Icono nombre={form.emoji} size={22} />
           </button>
           {showEmojis && (
             <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {EMOJIS_SUGERIDOS.map(e => (
+              {ICONOS_PAGOS.map(e => (
                 <button key={e} onClick={() => { setForm(f => ({ ...f, emoji: e })); setShowEmojis(false) }}
-                  style={{ fontSize: 22, background: form.emoji === e ? '#EAF1FC' : C.relleno, border: 'none', borderRadius: 8, padding: '4px 8px', cursor: 'pointer' }}>
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: form.emoji === e ? C.ink1 : C.ink3, background: form.emoji === e ? C.linea : C.relleno, border: 'none', borderRadius: 9, padding: '8px', cursor: 'pointer' }}>
                   {e}
                 </button>
               ))}
@@ -294,8 +295,8 @@ function ModalNuevoPago({ onGuardar, onCerrar, pagoEditar }: {
                 onClick={() => setForm(f => ({ ...f, quincenas: v }))}
                 style={{
                   flex: 1, padding: '8px 4px', borderRadius: 8, border: '1.5px solid',
-                  borderColor: form.quincenas === v ? C.headerA : C.linea,
-                  background: form.quincenas === v ? C.headerA : '#fff',
+                  borderColor: form.quincenas === v ? C.acento : C.linea,
+                  background: form.quincenas === v ? C.acento : '#fff',
                   color: form.quincenas === v ? '#fff' : C.ink2,
                   fontSize: 11, fontWeight: 600, cursor: 'pointer',
                 }}
@@ -314,7 +315,7 @@ function ModalNuevoPago({ onGuardar, onCerrar, pagoEditar }: {
           disabled={!form.nombre.trim() || !form.monto}
           style={{
             width: '100%', padding: '14px', borderRadius: 12, border: 'none',
-            background: form.nombre.trim() && form.monto ? C.headerA : C.linea,
+            background: form.nombre.trim() && form.monto ? C.acento : C.linea,
             color: form.nombre.trim() && form.monto ? '#fff' : C.ink3,
             fontSize: 14, fontWeight: 700, cursor: form.nombre.trim() && form.monto ? 'pointer' : 'default',
           }}
@@ -357,12 +358,15 @@ function VistaEdicion({ pagos, onEliminar, onAgregar, onEditar, onCerrar }: {
   return (
     <div style={{ maxWidth: 480, margin: '0 auto', paddingBottom: 40 }}>
       {/* Header edición */}
-      <div style={{ background: C.headerA, color: '#fff', padding: '48px 20px 24px', borderRadius: '0 0 24px 24px' }}>
-        <button onClick={onCerrar} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', fontSize: 13, cursor: 'pointer', padding: 0 }}>
-          ← Volver
+      <div style={{ background: C.canvas, color: C.ink1, padding: '48px 20px 22px' }}>
+        <button onClick={onCerrar} style={{
+          background: 'none', border: 'none', color: C.ink2, fontSize: 13,
+          cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 5,
+        }}>
+          <Icono nombre="atras" size={15} /> Volver
         </button>
-        <div style={{ fontSize: 24, fontWeight: 700, marginTop: 8 }}>Editar pagos fijos</div>
-        <div style={{ fontSize: 13, opacity: 0.6, marginTop: 4 }}>{pagos.length} pagos configurados</div>
+        <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10, letterSpacing: -0.5 }}>Editar pagos fijos</div>
+        <div style={{ fontSize: 13, color: C.inkHead, marginTop: 4 }}>{pagos.length} pagos configurados</div>
       </div>
 
       <div style={{ padding: '16px 16px 0' }}>
@@ -381,7 +385,7 @@ function VistaEdicion({ pagos, onEliminar, onAgregar, onEditar, onCerrar }: {
                   display: 'flex', alignItems: 'center', gap: 12,
                   padding: '11px 0', borderBottom: '0.5px solid #f0f0f0',
                 }}>
-                  <span style={{ fontSize: 20 }}>{p.emoji}</span>
+                  <span style={{ color: C.ink2, display: 'flex' }}><Icono nombre={p.emoji} size={19} /></span>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: 14, fontWeight: 500, color: C.ink1 }}>{p.nombre}</span>
@@ -408,7 +412,7 @@ function VistaEdicion({ pagos, onEliminar, onAgregar, onEditar, onCerrar }: {
                       flexShrink: 0,
                     }}
                   >
-                    ✏️
+                    <Icono nombre="lapiz" size={15} />
                   </button>
                   {confirmando === p.id ? (
                     <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
@@ -429,7 +433,7 @@ function VistaEdicion({ pagos, onEliminar, onAgregar, onEditar, onCerrar }: {
                         flexShrink: 0,
                       }}
                     >
-                      ✕
+                      <Icono nombre="cerrar" size={15} />
                     </button>
                   )}
                 </div>
@@ -456,7 +460,7 @@ function VistaEdicion({ pagos, onEliminar, onAgregar, onEditar, onCerrar }: {
 
 // ── Componentes checklist ──────────────────────────────────────────────────────
 
-// El emoji ES la casilla: al marcar se vuelve un círculo verde con ✓.
+// El icono ES la casilla: al marcar se vuelve un círculo verde con un check.
 // Evita tener dos columnas de iconos compitiendo en cada fila.
 function PagoItem({ item, checked, onToggle }: {
   item: ChecklistItem
@@ -476,10 +480,10 @@ function PagoItem({ item, checked, onToggle }: {
         width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: checked ? C.ok : C.relleno,
-        color: '#fff', fontSize: checked ? 14 : 16, fontWeight: 800,
-        transition: 'background 0.2s ease',
+        color: checked ? C.onDark : C.ink2,
+        transition: 'background 0.2s ease, color 0.2s ease',
       }}>
-        {checked ? '✓' : item.emoji}
+        <Icono nombre={checked ? 'check' : item.emoji} size={checked ? 15 : 18} trazo={checked ? 2.2 : 1.7} />
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -553,8 +557,8 @@ function Seccion({ categoria, items, checked, onToggle, colapsada, onToggleColap
           }}>
             {config.label}
           </span>
-          <span style={{ fontSize: 11, color: listo ? C.okText : C.ink3 }}>
-            {listo ? '✓' : `${nPagados}/${items.length}`}
+          <span style={{ fontSize: 11, color: listo ? C.okText : C.ink3, display: 'flex', alignItems: 'center' }}>
+            {listo ? <Icono nombre="check" size={13} trazo={2.2} /> : `${nPagados}/${items.length}`}
           </span>
         </span>
         <span style={{
@@ -597,7 +601,7 @@ function Seccion({ categoria, items, checked, onToggle, colapsada, onToggleColap
                   </div>
                   <div style={{ fontSize: 10, color: C.ink3, marginTop: 5 }}>
                     {i.acumulado >= i.meta
-                      ? '🎉 Meta alcanzada'
+                      ? 'Meta alcanzada'
                       : `${fmt(i.acumulado)} de ${fmt(i.meta)} · faltan ${fmt(i.meta - i.acumulado)}`}
                   </div>
                 </div>
@@ -871,10 +875,11 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
       <div style={{
         position: 'fixed', top: 0, left: '50%', zIndex: 80,
         width: '100%', maxWidth: 480,
-        background: 'rgba(10,16,36,0.95)', backdropFilter: 'blur(16px)',
+        background: 'rgba(244,246,249,0.92)', backdropFilter: 'blur(16px)',
+        borderBottom: `1px solid ${C.linea}`,
         padding: '11px 18px',
         paddingTop: 'calc(11px + env(safe-area-inset-top))',
-        color: '#fff',
+        color: C.ink1,
         display: 'flex', alignItems: 'center', gap: 12,
         opacity: scrolled ? 1 : 0,
         pointerEvents: scrolled ? 'auto' : 'none',
@@ -884,37 +889,37 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
         <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: -0.5, flexShrink: 0, ...CIFRAS }}>
           {fmt(enMano)}
         </span>
-        <div style={{ flex: 1, background: 'rgba(255,255,255,0.16)', borderRadius: 8, height: 4, overflow: 'hidden' }}>
+        <div style={{ flex: 1, background: C.pista, borderRadius: 8, height: 4, overflow: 'hidden' }}>
           <div style={{
             height: '100%', borderRadius: 8, width: `${porcentaje}%`,
-            background: completo ? C.onDarkOk : C.onDark,
+            background: completo ? C.ok : C.ink1,
             transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
           }} />
         </div>
-        <span style={{ flexShrink: 0, fontSize: 11, color: C.onDarkLabel }}>
-          {completo ? '✓' : `${itemsPagados}/${items.length}`}
+        <span style={{ flexShrink: 0, fontSize: 11, color: completo ? C.okText : C.inkHead, display: 'flex', alignItems: 'center' }}>
+          {completo ? <Icono nombre="check" size={13} trazo={2.2} /> : `${itemsPagados}/${items.length}`}
         </span>
       </div>
 
       {/* ── HEADER ─────────────────────────────────────────────────────────── */}
       <div style={{
-        background: `linear-gradient(168deg, ${C.headerA} 0%, ${C.headerB} 100%)`,
-        color: '#fff',
-        padding: '52px 22px 32px',
-        borderRadius: '0 0 30px 30px',
+        background: C.canvas,
+        color: C.ink1,
+        padding: '48px 22px 26px',
       }}>
         {/* Nav */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Link href={INICIO} style={{
-            color: C.onDarkSub, textDecoration: 'none', fontSize: 13,
+            color: C.ink2, textDecoration: 'none', fontSize: 13,
+            display: 'flex', alignItems: 'center', gap: 5,
           }}>
-            ← Inicio
+            <Icono nombre="atras" size={15} /> Inicio
           </Link>
           <button
             onClick={() => setEditando(true)}
             style={{
               background: 'none', border: 'none', padding: 0,
-              color: C.onDarkSub, fontSize: 13, cursor: 'pointer',
+              color: C.ink2, fontSize: 13, cursor: 'pointer',
             }}
           >
             Editar
@@ -923,7 +928,7 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
 
         {/* Un solo número, y una línea que lo explica */}
         <div style={{ marginTop: 30 }}>
-          <div style={{ fontSize: 12, color: C.onDarkLabel }}>
+          <div style={{ fontSize: 12, color: C.inkHead }}>
             En mano · quincena del {quincenaLabel}
           </div>
           <div style={{
@@ -932,11 +937,11 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
           }}>
             {fmt(enMano)}
           </div>
-          <div style={{ fontSize: 13, color: C.onDarkSub, marginTop: 8 }}>
+          <div style={{ fontSize: 13, color: C.ink2, marginTop: 8 }}>
             {alTerminar >= 0 ? (
-              <>te sobran <b style={{ color: C.onDarkOk, fontWeight: 600 }}>{fmt(alTerminar)}</b> si pagas todo</>
+              <>te sobran <b style={{ color: C.okText, fontWeight: 600 }}>{fmt(alTerminar)}</b> si pagas todo</>
             ) : (
-              <>te faltan <b style={{ color: C.onDarkBad, fontWeight: 600 }}>{fmt(Math.abs(alTerminar))}</b> para cubrir la quincena</>
+              <>te faltan <b style={{ color: C.malText, fontWeight: 600 }}>{fmt(Math.abs(alTerminar))}</b> para cubrir la quincena</>
             )}
           </div>
         </div>
@@ -946,13 +951,13 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
           <div style={{ background: 'rgba(255,255,255,0.14)', borderRadius: 10, height: 5, overflow: 'hidden' }}>
             <div style={{
               height: '100%', borderRadius: 10, width: `${porcentaje}%`,
-              background: completo ? C.onDarkOk : C.onDark,
+              background: completo ? C.okText : C.ink1,
               transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
             }} />
           </div>
           <div style={{
             display: 'flex', justifyContent: 'space-between',
-            fontSize: 11, color: C.onDarkLabel, marginTop: 9,
+            fontSize: 11, color: C.inkHead, marginTop: 9,
           }}>
             <span>
               {completo ? 'Todo pagado' : `faltan ${fmt(totalGeneral - totalPagado)}`}
@@ -1016,7 +1021,7 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
         <div style={{
           position: 'fixed', bottom: 90, left: '50%', transform: 'translateX(-50%)',
           width: 'calc(100% - 28px)', maxWidth: 452,
-          background: `linear-gradient(135deg, ${C.headerA}, ${C.headerB})`,
+          background: C.acento,
           border: '1px solid rgba(91,227,168,0.22)',
           color: '#fff', borderRadius: 18, padding: '13px 16px',
           boxShadow: '0 8px 32px rgba(0,0,0,0.35), 0 0 0 1px rgba(74,232,162,0.1)',
@@ -1025,20 +1030,20 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
         }}>
           <div style={{
             width: 38, height: 38, borderRadius: 12, flexShrink: 0,
-            background: `linear-gradient(135deg, ${C.ok}, ${C.onDarkOk})`,
+            background: C.ok,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 17, boxShadow: '0 0 14px rgba(74,232,162,0.35)',
-          }}>✓</div>
+            color: C.onDark,
+          }}><Icono nombre="check" size={19} trazo={2.2} /></div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 3 }}>
               {toast.nombre} pagado
             </div>
             <div style={{ display: 'flex', gap: 12 }}>
               <span style={{ fontSize: 11, opacity: 0.55 }}>
-                Pagado <span style={{ color: C.onDarkOk, fontWeight: 700, opacity: 1 }}>{fmt(toast.pagado)}</span>
+                Pagado <span style={{ color: C.okText, fontWeight: 700, opacity: 1 }}>{fmt(toast.pagado)}</span>
               </span>
               <span style={{ fontSize: 11, opacity: 0.55 }}>
-                En mano <span style={{ color: C.onDarkOk, fontWeight: 700, opacity: 1 }}>{fmt(toast.sobra)}</span>
+                En mano <span style={{ color: C.okText, fontWeight: 700, opacity: 1 }}>{fmt(toast.sobra)}</span>
               </span>
             </div>
           </div>

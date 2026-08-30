@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import type { CuentaAhorro } from '@/types/ahorros'
 import { agruparPorBanco, resumenAhorros } from '@/lib/ahorros-calc'
 import { C, CIFRAS } from '@/lib/colores'
+import { Icono } from './Iconos'
 
 function fmt(n: number) {
   return '$' + n.toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -23,8 +24,8 @@ export default function ResumenAhorros({ cuentas }: { cuentas: CuentaAhorro[] })
           padding: '14px 18px', borderTop: `1px solid ${C.linea}`,
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
-          <span style={{ fontSize: 13, color: C.ink3 }}>🏦  Agregar una cuenta de ahorro</span>
-          <span style={{ fontSize: 12, color: C.chevron }}>→</span>
+          <span style={{ fontSize: 13, color: C.ink3, display: 'flex', alignItems: 'center', gap: 8 }}><Icono nombre="banco" size={17} /> Agregar una cuenta de ahorro</span>
+          <span style={{ color: C.chevron, display: 'flex' }}><Icono nombre="chevron" size={14} /></span>
         </div>
       </Link>
     )
@@ -38,7 +39,7 @@ export default function ResumenAhorros({ cuentas }: { cuentas: CuentaAhorro[] })
             Ahorrado <b style={{ color: C.ink2, fontWeight: 600, ...CIFRAS }}>{fmt(resumen.totalSaldo)}</b>
             {resumen.totalMeta > 0 && <> · {resumen.porcentaje.toFixed(0)}% de la meta</>}
           </span>
-          <span style={{ fontSize: 12, color: C.chevron }}>→</span>
+          <span style={{ color: C.chevron, display: 'flex' }}><Icono nombre="chevron" size={14} /></span>
         </div>
 
         {/* Desglose por banco */}

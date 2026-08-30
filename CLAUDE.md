@@ -520,15 +520,27 @@ Cosas reales del repo, para no tropezar ni "arreglar" lo que es intencional:
 - Estilos inline, mobile-first, contenedor `maxWidth: 480, margin: '0 auto'`.
 - Azul de marca `#0057FF` (themeColor de la PWA); fondo `#f5f5f5`. El resto de pantallas
   todavía repite sus colores como constantes locales.
-- **El panel de pagos fijos NO**: usa `lib/colores.ts`, un sistema medido, y es el modelo a
-  seguir si se migran las demás. Dos reglas lo ordenan:
+- **Los cuatro módulos vivos usan `lib/colores.ts`**, un sistema medido. Tres reglas lo ordenan:
   1. **Verde y rojo son estado** (pagado, positivo, alerta) y por eso **no** aparecen en la
      paleta de categorías. Antes Ahorro era verde y Deudas roja, y chocaban con el verde de
      "pagado".
-  2. Los valores están medidos, no elegidos a ojo: la paleta categórica pasa el validador de
-     `dataviz` (ΔE visión normal 19.6 sobre un piso de 15; ΔE daltonismo 9.1 sobre 8) y cada
-     par texto/fondo pasa WCAG 2.2 AA, con el ratio anotado al lado de cada token.
+  2. **No hay bloque oscuro.** Los headers son del mismo tono que la página (`canvas`); el peso
+     lo dan el tamaño y la tinta, no un fondo saturado. El único oscuro que queda es `acento`,
+     para botones primarios, el toast y el botón del chat.
+  3. Los valores están medidos, no elegidos a ojo: la paleta categórica pasa el validador de
+     `dataviz` (ΔE visión normal 19.6 sobre un piso de 15; ΔE daltonismo 9.1 sobre 8) y los 15
+     pares texto/fondo pasan WCAG 2.2 AA, con el ratio anotado al lado de cada token.
   Si tocas un color, **vuelve a correr las dos validaciones**; no lo ajustes a ojo.
+
+- **No se usan emojis en la interfaz.** `_components/Iconos.tsx` tiene el set: ~45 iconos SVG de
+  trazo dibujados en una retícula de 24×24, sin relleno y con `currentColor`, así que heredan el
+  color del contexto. Se usan con `<Icono nombre="casa" size={20} />`. Los emojis se veían de
+  app de mensajería y además cada sistema operativo los pinta distinto.
+  El campo del dominio se sigue llamando `emoji` (en `PagoFijo`, `Deuda`, `CuentaAhorro`) porque
+  eso es lo que hay guardado en `localStorage` de la gente; ahora almacena un **nombre de icono**.
+  `nombreIcono()` traduce al vuelo los emojis viejos con el mapa `EMOJI_A_ICONO`, así que nadie
+  pierde lo que ya tenía registrado. Las listas que ofrecen los formularios son `ICONOS_PAGOS`,
+  `ICONOS_DEUDAS` e `ICONOS_AHORROS`.
 - Los montos llevan `fontVariantNumeric: 'tabular-nums'` (`CIFRAS`) para que las columnas de
   dinero alineen.
 - Montos siempre con `toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })`

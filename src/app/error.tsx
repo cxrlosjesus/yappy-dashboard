@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect } from 'react'
 import { C } from '@/lib/colores'
+import { Icono } from '@/app/_components/Iconos'
 
 // Red de seguridad de cualquier página: si el render del servidor revienta
 // (Notion caído, un token vencido), sale esto en vez de la pantalla cruda de
@@ -28,7 +29,9 @@ export default function Error({
         padding: '30px 24px', textAlign: 'center',
         boxShadow: '0 2px 20px rgba(10,16,36,0.08)',
       }}>
-        <div style={{ fontSize: 34, marginBottom: 14 }}>🌧️</div>
+        <div style={{ display: 'flex', justifyContent: 'center', color: C.chevron, marginBottom: 16 }}>
+          <Icono nombre="lluvia" size={34} trazo={1.4} />
+        </div>
 
         <div style={{ fontSize: 17, fontWeight: 800, color: C.ink1 }}>
           Esta pantalla no cargó
@@ -42,7 +45,7 @@ export default function Error({
           onClick={reset}
           style={{
             width: '100%', marginTop: 22, padding: '13px', borderRadius: 12,
-            border: 'none', background: C.headerA, color: C.onDark,
+            border: 'none', background: C.acento, color: C.onDark,
             fontSize: 14, fontWeight: 700, cursor: 'pointer',
           }}
         >
