@@ -8,7 +8,7 @@ import type { CuentaAhorro } from '@/types/ahorros'
 import { cuotasDeudasQuincena } from '@/lib/deudas-calc'
 import { getNextQuincena, getAllocacion } from '@/lib/quincenas'
 import { INGRESO_QUINCENAL } from '@/lib/pagos-fijos-data'
-import { moduloActivo } from '@/lib/modulos'
+import { INICIO } from '@/lib/modulos'
 import { C, CATEGORIA_COLOR, CIFRAS } from '@/lib/colores'
 import type { Factura } from '@/lib/facturas-queries'
 import ChatPagos from './ChatPagos'
@@ -905,13 +905,11 @@ export default function PagosFijosClient({ pagos: pagosIniciales, facturas }: { 
       }}>
         {/* Nav */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          {moduloActivo('/dashboard') ? (
-            <Link href="/dashboard" style={{
-              color: C.onDarkSub, textDecoration: 'none', fontSize: 13,
-            }}>
-              ← Dashboard
-            </Link>
-          ) : <span />}
+          <Link href={INICIO} style={{
+            color: C.onDarkSub, textDecoration: 'none', fontSize: 13,
+          }}>
+            ← Inicio
+          </Link>
           <button
             onClick={() => setEditando(true)}
             style={{

@@ -30,8 +30,9 @@ export const MODULOS: Modulo[] = [
   { ruta: '/upload',      nombre: 'Subir banco', emoji: '📤', activo: false },
 ]
 
-// A dónde entra la app: el primer módulo encendido.
-export const INICIO = MODULOS.find(m => m.activo)?.ruta ?? '/login'
+// A dónde entra la app y a dónde se redirige lo apagado: la pantalla de
+// inicio, que lista los módulos encendidos.
+export const INICIO = '/'
 
 // Las rutas que no son módulos (`/login`, `/api/*`, `/`) no se tocan: pasan.
 export function moduloActivo(ruta: string): boolean {

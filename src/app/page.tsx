@@ -1,6 +1,5 @@
-import { redirect } from 'next/navigation'
-import { INICIO } from '@/lib/modulos'
+import InicioClient from '@/app/_components/InicioClient'
 
 export default function Home() {
-  redirect(INICIO)
+  return <InicioClient />
 }

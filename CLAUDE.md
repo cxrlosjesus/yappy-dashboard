@@ -130,8 +130,11 @@ Hoy están activos **`/recurrentes`, `/deudas` y `/ahorros`**; el resto (dashboa
 análisis, gastos, compras, finanzas, upload) está apagado. Por eso la tabla de abajo describe
 rutas que existen pero que ahora mismo no se sirven.
 
-Lo consultan `middleware.ts`, `app/page.tsx`, `login/page.tsx` (a dónde manda tras entrar) y
-el header de `PagosFijosClient`. Las rutas `/api/*` **no** se filtran, para no romper las que
+`INICIO` es `/`: una **pantalla de inicio** (`_components/InicioClient.tsx`) que lista los tres
+módulos activos como tarjetas, cada una con su número real leído de `localStorage` (saldo total
+de deudas, total guardado en ahorros) y la fecha de la próxima quincena. Es el hub y el destino
+de todo lo apagado. Lo consultan `middleware.ts`, `app/page.tsx`, `login/page.tsx` (a dónde
+manda tras entrar) y el header de `PagosFijosClient` ("← Inicio"). Las rutas `/api/*` **no** se filtran, para no romper las que
 usan los módulos activos (`/api/chat-pagos`, `/api/facturas`).
 
 ### Páginas
