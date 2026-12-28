@@ -25,6 +25,7 @@ export const ICONOS: Record<string, ReactNode> = {
   // ── Compras y consumo ───────────────────────────────────────────────────
   carrito: <><path d="M2.6 3.6h2.3l2.5 11.6h10.6" /><path d="M7.4 12.4h10.4l1.7-6.4H6" /><circle cx="9.4" cy="19.4" r="1.3" /><circle cx="17.4" cy="19.4" r="1.3" /></>,
   plato: <><circle cx="12" cy="12" r="8.4" /><circle cx="12" cy="12" r="3.6" /></>,
+  taza: <><path d="M4.4 9h12.2v6.4a4 4 0 0 1-4 4H8.4a4 4 0 0 1-4-4z" /><path d="M16.6 10.8h1.6a2.4 2.4 0 0 1 0 4.8h-1.6" /><path d="M8.4 3.6v2.2M12.4 3.6v2.2" /></>,
   caja: <><path d="M3.2 7.6 12 3.4l8.8 4.2v8.8L12 20.6l-8.8-4.2z" /><path d="M3.2 7.6 12 11.8l8.8-4.2M12 11.8v8.8" /></>,
   regalo: <><path d="M3.4 11.4h17.2v9.2H3.4z" /><path d="M2.6 7.4h18.8v4H2.6zM12 7.4v13.2" /><path d="M12 7.4S10.6 3.4 8.4 3.4a2 2 0 0 0 0 4M12 7.4s1.4-4 3.6-4a2 2 0 0 1 0 4" /></>,
 

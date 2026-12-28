@@ -126,7 +126,7 @@ Apagar uno **no borra nada** — la página, el cliente y sus queries siguen en 
 cambia es que el nav no lo pinta y `middleware.ts` redirige su ruta a `INICIO` (el primer
 módulo activo). Volver a encenderlo es cambiar `false` por `true`, sin tocar más nada.
 
-Hoy están activos **`/recurrentes`, `/deudas` y `/ahorros`**; el resto (dashboard, movimientos,
+Hoy están activos **`/recurrentes`, `/deudas`, `/ahorros` y `/mis-gastos`**; el resto (dashboard, movimientos,
 análisis, gastos, compras, finanzas, upload) está apagado. Por eso la tabla de abajo describe
 rutas que existen pero que ahora mismo no se sirven.
 
@@ -151,6 +151,7 @@ usan los módulos activos (`/api/chat-pagos`, `/api/facturas`).
 | `/finanzas` | server, estático | `PLAN_FINANCIERO` (constante) | `FinanzasClient` |
 | `/deudas` | server, estático | `localStorage` (cliente) | `DeudasClient` (deudas + proyección de pago) |
 | `/ahorros` | server, estático | `localStorage` (cliente) | `AhorrosClient` (cuentas de ahorro por banco) |
+| `/mis-gastos` | server, estático | `localStorage` (cliente) | `GastosBancoClient` (análisis del estado de cuenta en Excel) |
 | `/compras` | server, dynamic | Notion Compras | `ComprasClient` (Super 99 por producto) |
 | `/upload` | server, dynamic | `GET /api/upload-movimientos` | `UploadClient` |
 
@@ -546,6 +547,25 @@ Cosas reales del repo, para no tropezar ni "arreglar" lo que es intencional:
     `public/`.
 
 ---
+
+## 12b. Gastos (`/mis-gastos`)
+
+Analiza el **Estado de cuenta en Excel** de Banco General. No confundir con `/gastos` ni
+`/analisis`, que están apagados y leen otra fuente (Notion y el TXT de últimos movimientos).
+
+- **El archivo nunca sale del navegador.** `lib/estado-cuenta-parser.ts` lo descomprime con
+  `fflate` y lee las celdas ahí mismo. El número de tarjeta, el de cuenta y el nombre del titular
+  se descartan antes de guardar.
+- **Un traspaso "ENTRE CUENTAS" no es gasto ni ingreso**, es plata propia que cambia de cuenta.
+  Es la diferencia clave con `movimientos-parser.ts`, que cuenta toda transferencia recibida
+  como ingreso.
+- **El período sale del título del archivo**, no de las fechas: el corte incluye el día 1 del mes
+  siguiente. Volver a subir un mes lo reemplaza.
+- **La fecha es la de registro en el banco**, que puede ir días después de la compra. Por eso no
+  hay análisis por día de la semana.
+- Categorías: reglas en `lib/gastos-calc.ts` (`REGLAS`, gana la primera) y encima las
+  correcciones del usuario, por comercio.
+- Claves en `localStorage`: `gastos_estados` (un `EstadoCuenta` por mes) y `gastos_categorias`.
 
 ## 13. Convenciones al escribir código aquí
 

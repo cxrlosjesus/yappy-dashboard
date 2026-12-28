@@ -19,6 +19,7 @@ export const MODULOS: Modulo[] = [
   { ruta: '/recurrentes', nombre: 'Pagos fijos', emoji: '📋', activo: true },
   { ruta: '/deudas',      nombre: 'Deudas',      emoji: '💳', activo: true },
   { ruta: '/ahorros',     nombre: 'Ahorros',     emoji: '💰', activo: true },
+  { ruta: '/mis-gastos',  nombre: 'Gastos',      emoji: '📊', activo: true },
 
   // ── Apagados (el código sigue ahí) ──────────────────────────────────────
   { ruta: '/dashboard',   nombre: 'Dashboard',   emoji: '🏠', activo: false },

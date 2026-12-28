@@ -8,6 +8,7 @@ import { resumenDeudas } from '@/lib/deudas-calc'
 import { getNextQuincena } from '@/lib/quincenas'
 import { leerConfig, guardarConfig, normalizarDias, CONFIG_DEFAULT, type Config } from '@/lib/config'
 import { C, CIFRAS } from '@/lib/colores'
+import { analizar, leerCategorias, leerEstados } from '@/lib/gastos-calc'
 import { Icono } from './Iconos'
 
 const MESES = [
@@ -135,6 +136,7 @@ function HojaAjustes({ config, onGuardar, onCerrar }: {
 export default function InicioClient() {
   const [deudas, setDeudas]   = useState<Deuda[]>([])
   const [cuentas, setCuentas] = useState<CuentaAhorro[]>([])
+  const [gastos, setGastos]   = useState<{ mes: string; total: number } | null>(null)
   const [config, setConfig]   = useState<Config>(CONFIG_DEFAULT)
   const [listo, setListo]     = useState(false)
   const [ajustes, setAjustes] = useState(false)
@@ -149,6 +151,13 @@ export default function InicioClient() {
     try {
       const a = localStorage.getItem('cuentas_ahorro')
       if (a) setCuentas(JSON.parse(a))
+    } catch {}
+    try {
+      const ultimo = leerEstados().sort((a, b) => b.periodo.localeCompare(a.periodo))[0]
+      if (ultimo) {
+        const [y, m] = ultimo.periodo.split('-')
+        setGastos({ mes: `${MESES[Number(m) - 1]} ${y}`, total: analizar(ultimo, leerCategorias()).total })
+      }
     } catch {}
     setConfig(leerConfig())
     setListo(true)
@@ -184,6 +193,13 @@ export default function InicioClient() {
         : `${cuentas.length} ${cuentas.length === 1 ? 'cuenta' : 'cuentas'}`,
       valor: !listo || cuentas.length === 0 ? '' : fmt(guardado),
     },
+    {
+      ruta: '/mis-gastos',
+      icono: 'grafico',
+      nombre: 'Gastos',
+      sub: !listo ? ' ' : gastos ? `En ${gastos.mes}` : 'Sube tu estado de cuenta',
+      valor: gastos ? fmt(gastos.total) : '',
+    },
   ]
 
   return (
@@ -215,7 +231,7 @@ export default function InicioClient() {
         </div>
       </div>
 
-      {/* ── Hoja con los tres módulos ──────────────────────────────────────── */}
+      {/* ── Hoja con los módulos ──────────────────────────────────────────── */}
       <div style={{
         background: C.hoja,
         margin: '0 14px',
